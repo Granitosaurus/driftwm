@@ -531,7 +531,10 @@ impl DriftWm {
                 self.zoom_to_anchored(canvas::snap_zoom_toward_native(base, stepped));
             }
             Action::ZoomReset => {
-                self.zoom_to_anchored(1.0);
+                let target = self
+                    .active_output()
+                    .map_or(1.0, |output| self.reset_zoom_on(&output));
+                self.zoom_to_anchored(target);
             }
             Action::ZoomToFit => {
                 if self.try_restore_overview() {
