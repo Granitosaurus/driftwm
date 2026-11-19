@@ -7,7 +7,7 @@ use smithay::backend::input::AxisSource;
 use smithay::output::Output;
 use smithay::utils::{Logical, Point};
 
-use driftwm::config::{Action, Direction};
+use driftwm::config::{Action, Direction, OutputTarget};
 
 use super::input_backend::{
     FakeDevice, axis_at, key_press, key_release, pointer_to, touch_down_screen_at,
@@ -178,14 +178,18 @@ fn each_output_keeps_its_own_wheel_run() {
     assert_eq!(heading_zoom(&mut f), 1.0, "precondition: A stopped at 1");
 
     f.state()
-        .execute_action(&Action::SendCursorToOutput(Direction::Right));
+        .execute_action(&Action::SendCursorToOutput(OutputTarget::Direction(
+            Direction::Right,
+        )));
     assert_eq!(f.state().active_output(), Some(b));
     wheel(&mut f, false, 1, 1150, 0);
     let on_b = heading_zoom(&mut f);
     assert!(on_b > 1.0 && on_b < 2.0, "B zoomed out above 1, got {on_b}");
 
     f.state()
-        .execute_action(&Action::SendCursorToOutput(Direction::Left));
+        .execute_action(&Action::SendCursorToOutput(OutputTarget::Direction(
+            Direction::Left,
+        )));
     assert_eq!(f.state().active_output(), Some(a));
     wheel(&mut f, true, 1, 1200, 0);
 
