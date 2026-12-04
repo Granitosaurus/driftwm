@@ -122,6 +122,10 @@ pub enum Msg {
     /// visually, and setting the state it already has changes nothing.
     /// Fullscreen windows and stand-ins are refused.
     ///
+    /// A pin lands on the first output whose viewport shows the window, which
+    /// with overlapping viewports is registration order. `--output` names the
+    /// one to pin to instead, so a script can pin to the output you are on.
+    ///
     /// `--json` reply: `{"Ok":{"Pin":true}}`.
     Pin {
         #[arg(value_name = "on|off", value_parser = clap::builder::BoolishValueParser::new())]
@@ -129,6 +133,9 @@ pub enum Msg {
         /// Target this window id.
         #[arg(long)]
         id: Option<u64>,
+        /// Pin to this output (by name) rather than the one showing the window. Only with `on`.
+        #[arg(long)]
+        output: Option<String>,
     },
     /// Suspend the focused window, or one by `app_id` substring or `--id`.
     ///
@@ -592,10 +599,16 @@ fn to_request(msg: &Msg) -> Result<Request, String> {
                 value: *value,
             }
         }
-        Msg::Pin { value, id } => Request::Pin {
-            window: id.map(WindowSelector::Id),
-            value: *value,
-        },
+        Msg::Pin { value, id, output } => {
+            if output.is_some() && *value != Some(true) {
+                return Err("--output only applies to `pin on`".to_string());
+            }
+            Request::Pin {
+                window: id.map(WindowSelector::Id),
+                value: *value,
+                output: output.clone(),
+            }
+        }
         Msg::Close { app_id, id } => Request::Close(window_selector(app_id, *id)),
         Msg::Suspend { app_id, id } => Request::Suspend(window_selector(app_id, *id)),
         Msg::Relaunch { app_id, id } => Request::Relaunch(window_selector(app_id, *id)),
@@ -1230,24 +1243,36 @@ mod tests {
         assert_eq!(
             to_request(&Msg::Pin {
                 value: None,
-                id: None
+                id: None,
+                output: None
             })
             .unwrap(),
             Request::Pin {
                 window: None,
-                value: None
+                value: None,
+                output: None
             }
         );
         assert_eq!(
             to_request(&Msg::Pin {
                 value: Some(true),
-                id: Some(5)
+                id: Some(5),
+                output: Some("DP-2".into())
             })
             .unwrap(),
             Request::Pin {
                 window: Some(WindowSelector::Id(5)),
-                value: Some(true)
+                value: Some(true),
+                output: Some("DP-2".into())
             }
+        );
+        assert!(
+            to_request(&Msg::Pin {
+                value: Some(false),
+                id: None,
+                output: Some("DP-2".into())
+            })
+            .is_err()
         );
     }
 

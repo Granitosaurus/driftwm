@@ -20,7 +20,7 @@ fn setup() -> (Fixture, Window, Window, ElementId) {
     map_window(&mut f, client, "dd", (400, 300));
     let dd = window_by_app_id(&mut f, "dd").unwrap();
     let other = window_by_app_id(&mut f, "other").unwrap();
-    f.state().pin_window(&dd).unwrap();
+    f.state().pin_window(&dd, None).unwrap();
     tick_until_settled(&mut f);
     let eid = f.state().stage.id_of(&dd).unwrap();
     (f, dd, other, eid)

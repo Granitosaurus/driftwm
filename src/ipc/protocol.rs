@@ -86,11 +86,16 @@ pub enum Request {
     },
     /// Get or set whether a window is pinned to the screen. `window` `None`
     /// targets the focused window; `value` `None` reads instead of setting it.
+    /// `output` names the output a pin lands on; `None` picks the first one
+    /// whose viewport shows the window, which on overlapping viewports is
+    /// registration order rather than the output you are working on.
     Pin {
         #[serde(default)]
         window: Option<WindowSelector>,
         #[serde(default)]
         value: Option<bool>,
+        #[serde(default)]
+        output: Option<String>,
     },
     /// Close a window (the focused one when `None`); errors when nothing matches.
     Close(Option<WindowSelector>),
@@ -574,14 +579,22 @@ mod tests {
             Request::Pin {
                 window: None,
                 value: None,
+                output: None,
             },
             Request::Pin {
                 window: Some(WindowSelector::Id(3)),
                 value: Some(true),
+                output: None,
+            },
+            Request::Pin {
+                window: Some(WindowSelector::Id(3)),
+                value: Some(true),
+                output: Some("DP-2".into()),
             },
             Request::Pin {
                 window: Some(WindowSelector::AppId("foot".into())),
                 value: Some(false),
+                output: None,
             },
             Request::Close(None),
             Request::Close(Some(WindowSelector::Id(7))),
@@ -707,14 +720,25 @@ mod tests {
             serde_json::from_str::<Request>(r#"{"Pin":{}}"#).unwrap(),
             Request::Pin {
                 window: None,
-                value: None
+                value: None,
+                output: None
             }
         );
         assert_eq!(
             serde_json::from_str::<Request>(r#"{"Pin":{"window":5,"value":true}}"#).unwrap(),
             Request::Pin {
                 window: Some(WindowSelector::Id(5)),
-                value: Some(true)
+                value: Some(true),
+                output: None
+            }
+        );
+        assert_eq!(
+            serde_json::from_str::<Request>(r#"{"Pin":{"window":5,"value":true,"output":"DP-2"}}"#)
+                .unwrap(),
+            Request::Pin {
+                window: Some(WindowSelector::Id(5)),
+                value: Some(true),
+                output: Some("DP-2".into())
             }
         );
         // Screenshot window target defaults its selector too.

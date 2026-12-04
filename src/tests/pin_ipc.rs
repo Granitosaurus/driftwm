@@ -19,7 +19,14 @@ use super::{
 };
 
 fn pin(f: &mut Fixture, window: Option<WindowSelector>, value: Option<bool>) -> Reply {
-    dispatch(Request::Pin { window, value }, f.state())
+    dispatch(
+        Request::Pin {
+            window,
+            value,
+            output: None,
+        },
+        f.state(),
+    )
 }
 
 fn visual_rect(f: &mut Fixture, eid: ElementId) -> Rectangle<f64, Logical> {
@@ -338,4 +345,56 @@ fn the_action_verb_still_toggles_pin_after_the_split() {
         Some(canvas_loc.to_i32_round()),
         "and landed back on the canvas point it started from"
     );
+}
+
+#[test]
+fn pin_on_a_named_output_overrides_the_output_showing_the_window() {
+    let mut f = Fixture::new();
+    let first = f.add_output(1, (1920, 1080));
+    let second = f.add_output(2, (1920, 1080));
+    let client = f.add_client();
+    map_window(&mut f, client, "a", (400, 300));
+    let window = window_by_app_id(&mut f, "a").unwrap();
+    // Both outputs start centered on the canvas origin, so both show the window
+    // and the first one registered wins unless the caller names another.
+    assert!(
+        f.state()
+            .output_shows_canvas_point(&first, Point::from((0.0, 0.0)))
+            && f.state()
+                .output_shows_canvas_point(&second, Point::from((0.0, 0.0)))
+    );
+
+    let reply = dispatch(
+        Request::Pin {
+            window: Some(WindowSelector::Id(
+                f.state().stage.id_of(&window).unwrap().0,
+            )),
+            value: Some(true),
+            output: Some(second.name()),
+        },
+        f.state(),
+    );
+
+    assert_eq!(reply, Ok(Response::Pin(true)));
+    assert_eq!(
+        f.state().stage.pin_of(&window).unwrap().output,
+        second.name()
+    );
+}
+
+#[test]
+fn pin_on_an_unknown_output_is_refused_and_leaves_the_window_unpinned() {
+    let (mut f, _output, _client, window, _eid) = setup(1.0);
+
+    let reply = dispatch(
+        Request::Pin {
+            window: None,
+            value: Some(true),
+            output: Some("nope".into()),
+        },
+        f.state(),
+    );
+
+    assert!(reply.is_err());
+    assert!(!f.state().is_pinned(&window));
 }
