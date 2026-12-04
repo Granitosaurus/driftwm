@@ -938,7 +938,7 @@ fn locked_pinned_game(f: &mut Fixture, id: ClientId) -> ZwpLockedPointerV1 {
         os.zoom = 1.0;
         os.zoom_target = None;
     });
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     f.double_roundtrip(id);
     let lock = lock_pointer_over(f, id, &surface);
     assert_eq!(

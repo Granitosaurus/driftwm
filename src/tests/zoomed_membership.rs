@@ -215,7 +215,7 @@ fn a_pin_on_its_output_stays_entered_with_its_popup_at_any_zoom() {
     f.state().update_output_from_camera();
     place(&mut f, "pin", (1400, 100));
     let window = window_by_app_id(&mut f, "pin").unwrap();
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     assert_eq!(
         f.state().stage.pin_of(&window).unwrap().screen_pos,
         Point::from((1400, 100)),
@@ -472,7 +472,7 @@ fn a_pin_is_not_entered_on_a_second_output_whose_view_covers_its_canvas_point() 
     let surface = map_window(&mut f, id, "pin", (400, 300));
     place(&mut f, "pin", (500, 300));
     let window = window_by_app_id(&mut f, "pin").unwrap();
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     assert_eq!(
         f.state().stage.pin_of(&window).unwrap().output,
         home.name(),

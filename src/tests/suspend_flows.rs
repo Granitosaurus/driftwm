@@ -1547,7 +1547,7 @@ fn ipc_suspend_of_an_unfocused_pinned_window_keeps_the_focused_one_active() {
     let id = f.add_client();
     let (surface, target) = map_at(&mut f, id, "myapp", (400, 300), (200, 200));
     origin_view(&mut f);
-    f.state().pin_window(&target).unwrap();
+    f.state().pin_window(&target, None).unwrap();
     let id2 = f.add_client();
     map_window(&mut f, id2, "other", (200, 200));
     let other = window_by_app_id(&mut f, "other").unwrap();

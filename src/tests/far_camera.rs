@@ -72,6 +72,7 @@ fn a_far_camera_move_re_anchors_a_pin_only_when_its_whole_pixel_changes() {
         Request::Pin {
             window: Some(WindowSelector::AppId("pin".into())),
             value: Some(true),
+            output: None,
         },
         f.state(),
     );

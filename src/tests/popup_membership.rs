@@ -282,7 +282,7 @@ fn a_pins_popup_above_it_stays_entered_at_any_zoom() {
     f.state().update_output_from_camera();
     place(&mut f, "pin", (1400, 400));
     let window = window_by_app_id(&mut f, "pin").unwrap();
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     assert_eq!(
         f.state().stage.pin_of(&window).unwrap().screen_pos,
         Point::from((1400, 400)),

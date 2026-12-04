@@ -2840,7 +2840,7 @@ fn a_pinned_window_move_in_the_zone_stops_a_bare_cursor_pan() {
     origin_view(&mut f);
     f.state()
         .map_window(StageWindow::Client(window.clone()), (0, 300), true);
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     motion(&mut f, Point::from((50.0, 450.0)));
     assert!(
         frame_x_travel(&mut f) < 0.0,
