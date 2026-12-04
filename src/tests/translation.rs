@@ -1191,6 +1191,7 @@ fn pin_zoom_unpin(f: &mut Fixture, o: Origin) -> Record {
     let pin = |value| Request::Pin {
         window: None,
         value: Some(value),
+        output: None,
     };
     let pinned = |f: &mut Fixture| {
         let a = element(f, "a");

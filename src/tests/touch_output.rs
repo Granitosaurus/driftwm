@@ -337,7 +337,7 @@ fn a_close_armed_on_a_pinned_window_fires_after_the_mouse_moves_to_the_other_out
     give_ssd(&mut f, &window);
     park(&out1, (0.0, 0.0), 1.0);
     park(&out2, (10000.0, 10000.0), 1.0);
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
 
     // Close button, bar 25px tall: x in [400-25-8, 400-8), y in [30-25, 30).
     touch_down_screen_from(&mut f, &left_panel(), pt(380.0, 18.0), 0, 1000);
