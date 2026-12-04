@@ -204,9 +204,12 @@ Get whether a window is pinned to the screen, or set it with `on`/`off`.
 
 The pin `toggle-pin-to-screen` sets: neither direction moves the window visually, and setting the state it already has changes nothing. Fullscreen windows and stand-ins are refused.
 
+A pin lands on the first output whose viewport shows the window, which with overlapping viewports is registration order. `--output` names the one to pin to instead, so a script can pin to the output you are on.
+
 `--json` reply: `{"Ok":{"Pin":true}}`.
 
 - `--id <ID>` — Target this window id
+- `--output <OUTPUT>` — Pin to this output (by name) rather than the one showing the window. Only with `on`
 
 ```bash
 driftwm msg pin

@@ -186,7 +186,7 @@ A window can be targeted by a **selector**: a JSON number is its stable `id`
 | get / set move    | `{"Move":{}}` / `{"Move":{"window":5,"to":[100,200]}}` (both optional)              |
 | get / set resize  | `{"Resize":{}}` / `{"Resize":{"window":5,"to":[800,600]}}` (both optional)          |
 | get / set opacity | `{"Opacity":{}}` / `{"Opacity":{"window":5,"value":0.5}}` (both optional)           |
-| get / set pin     | `{"Pin":{}}` / `{"Pin":{"window":5,"value":true}}` (both optional)                  |
+| get / set pin     | `{"Pin":{}}` / `{"Pin":{"window":5,"value":true,"output":"DP-2"}}` (all optional)   |
 | close             | `{"Close":null}` / `{"Close":5}` / `{"Close":"alacritty"}`                          |
 | suspend           | `{"Suspend":null}` / `{"Suspend":5}` / `{"Suspend":"alacritty"}`                    |
 | relaunch          | `{"Relaunch":null}` / `{"Relaunch":5}` / `{"Relaunch":"alacritty"}`                 |

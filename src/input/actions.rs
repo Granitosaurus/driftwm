@@ -781,7 +781,7 @@ impl DriftWm {
         } else {
             // A window with no output to pin to stays as it was; the keybinding
             // has no one to tell.
-            let _ = self.pin_window(&window);
+            let _ = self.pin_window(&window, None);
         }
     }
 

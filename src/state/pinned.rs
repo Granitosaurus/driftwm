@@ -14,14 +14,18 @@ use super::window_animation::{AnimSpace, ContentPolicy, GeometryRole};
 use super::{DriftWm, StageWindow, output_logical_size, output_state};
 
 impl DriftWm {
-    /// Pin `window` at the on-screen rect it is drawn at right now, on the
-    /// output showing it. No-op when it is already pinned; `Err` when there is
-    /// no output to pin to.
-    pub(crate) fn pin_window(&mut self, window: &Window) -> Result<(), String> {
+    /// Pin `window` at the on-screen rect it is drawn at right now, on `on` or,
+    /// with none given, the output showing it. No-op when it is already pinned;
+    /// `Err` when there is no output to pin to.
+    pub(crate) fn pin_window(
+        &mut self,
+        window: &Window,
+        on: Option<&Output>,
+    ) -> Result<(), String> {
         if self.stage.pin_of(window).is_some() {
             return Ok(());
         }
-        let output = self.output_for_window(window);
+        let output = on.cloned().or_else(|| self.output_for_window(window));
         // The on-screen rect the window is drawn at right now, read before the
         // mutation flips which space "on screen" is derived from. At zoom != 1
         // the flip is a `1/z` scale jump anchored at the content-box top-left,

@@ -33,7 +33,7 @@ fn pull_cost_bench() {
             .map_window(StageWindow::Client(window), loc, false);
     }
     let pinned = window_by_app_id(&mut f, "w0").unwrap();
-    f.state().pin_window(&pinned).unwrap();
+    f.state().pin_window(&pinned, None).unwrap();
     map_top_layer(
         &mut f,
         id,
