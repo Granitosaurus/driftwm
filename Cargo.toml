@@ -24,6 +24,8 @@ smithay = { git = "https://github.com/Smithay/smithay.git", rev = "0eee9828df7e0
 ] }
 smithay-drm-extras = { git = "https://github.com/Smithay/smithay.git", rev = "0eee9828df7e036d9235caf445ff68b286b3fb6a" }
 libdisplay-info = "0.3.0"
+# Same crate smithay uses; only here to switch on the tablet-area API.
+input = { version = "0.10", default-features = false, features = ["libinput_1_27"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 png = "0.18"
 tiff = "0.11"
