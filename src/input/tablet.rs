@@ -1,3 +1,4 @@
+use input::AreaRectangle;
 use smithay::{
     backend::input::{
         ButtonState, Device, DeviceCapability, Event, InputBackend, InputTime, PointerButtonEvent,
@@ -92,6 +93,7 @@ impl DriftWm {
             return;
         };
 
+        self.apply_tablet_area::<I>(&event.device(), output_geo.size);
         let screen_pos = super::event_screen_pos::<I, _>(&output, output_geo.size, &event);
 
         let (camera, zoom) = {
@@ -147,6 +149,7 @@ impl DriftWm {
             return;
         };
 
+        self.apply_tablet_area::<I>(&event.device(), output_geo.size);
         let screen_pos = super::event_screen_pos::<I, _>(&output, output_geo.size, &event);
 
         let (camera, zoom) = {
@@ -274,6 +277,36 @@ impl DriftWm {
     /// config first, then libinput's output tag, then a single-output shortcut,
     /// then physical-size match (a digitizer is the same physical size as the
     /// panel it overlays), then the internal panel, then the first output.
+    /// Restricts the pad to the centred rectangle with the output's aspect
+    /// ratio (or lifts the restriction). Checked per event because the output,
+    /// its mode and the config can all change under a live device; libinput
+    /// is only touched when the wanted rectangle differs from the current one.
+    fn apply_tablet_area<I: InputBackend>(
+        &self,
+        device: &I::Device,
+        output_size: smithay::utils::Size<i32, smithay::utils::Logical>,
+    ) where
+        I::Device: 'static,
+    {
+        let Some(dev) = as_libinput_device::<I>(device) else {
+            return;
+        };
+        if !dev.config_area_has_rectangle() {
+            return;
+        }
+        let want = if self.config.tablet.keep_aspect {
+            dev.size()
+                .and_then(|(w, h)| centred_area(w, h, output_size.w as f64, output_size.h as f64))
+        } else {
+            None
+        }
+        .unwrap_or_else(|| dev.config_area_get_default_rectangle());
+
+        if dev.config_area_get_rectangle() != want {
+            tracing::debug!(?want, result = ?dev.config_area_set_rectangle(want), "tablet area");
+        }
+    }
+
     pub(crate) fn tablet_output_for_device<I: InputBackend>(
         &self,
         device: &I::Device,
@@ -315,5 +348,46 @@ impl DriftWm {
         }
 
         first
+    }
+}
+
+/// Largest rectangle of a `pad_w` x `pad_h` pad, centred, that has the
+/// `out_w` x `out_h` aspect ratio, in libinput's normalised 0..1 coordinates.
+fn centred_area(pad_w: f64, pad_h: f64, out_w: f64, out_h: f64) -> Option<AreaRectangle> {
+    if [pad_w, pad_h, out_w, out_h].iter().any(|v| *v <= 0.0) {
+        return None;
+    }
+    let pad_aspect = pad_w / pad_h;
+    let out_aspect = out_w / out_h;
+    let (fx, fy) = if out_aspect > pad_aspect {
+        (1.0, pad_aspect / out_aspect)
+    } else {
+        (out_aspect / pad_aspect, 1.0)
+    };
+    Some(AreaRectangle {
+        x1: (1.0 - fx) / 2.0,
+        y1: (1.0 - fy) / 2.0,
+        x2: (1.0 + fx) / 2.0,
+        y2: (1.0 + fy) / 2.0,
+    })
+}
+
+#[cfg(test)]
+mod area_tests {
+    use super::centred_area;
+
+    #[test]
+    fn wide_output_trims_pad_height() {
+        let a = centred_area(216.0, 135.0, 3440.0, 1440.0).unwrap();
+        assert_eq!((a.x1, a.x2), (0.0, 1.0));
+        assert!((a.y2 - a.y1 - 1.6 / (3440.0 / 1440.0)).abs() < 1e-9);
+        assert!(((a.y1 + a.y2) / 2.0 - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn tall_output_trims_pad_width() {
+        let a = centred_area(200.0, 100.0, 1000.0, 1000.0).unwrap();
+        assert_eq!((a.y1, a.y2), (0.0, 1.0));
+        assert!((a.x2 - a.x1 - 0.5).abs() < 1e-9);
     }
 }

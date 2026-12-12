@@ -167,6 +167,10 @@
 # # Output this tablet maps to; "none" auto-detects (libinput tags, physical
 # # size, else the internal panel).
 # map_to_output = "none"
+# # Use only the part of the tablet matching the output's aspect ratio
+# # (centred), so a circle drawn on the pad is a circle on screen. Without it
+# # the whole pad is stretched over the output.
+# keep_aspect = false
 
 [cursor]
 # theme = "none"             # XCURSOR_THEME; "none" = inherit from environment (e.g. "Adwaita")
