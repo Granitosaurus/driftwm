@@ -89,6 +89,12 @@ pub trait WindowExt {
     fn widget_is_immovable(&self) -> bool {
         self.is_widget()
     }
+    /// True when the client has declared one size it can take: a minimum and a
+    /// maximum that are the same, both set. There is nothing for a hand to
+    /// resize.
+    fn declares_fixed_size(&self) -> bool {
+        false
+    }
     /// True only for a compositor-drawn suspended window (no client surface).
     fn is_suspended(&self) -> bool {
         false
@@ -213,6 +219,19 @@ impl WindowExt for Window {
             .as_deref()
             .and_then(crate::config::applied_rule)
             .is_some_and(|r| r.is_widget())
+    }
+
+    fn declares_fixed_size(&self) -> bool {
+        let Some(toplevel) = self.toplevel() else {
+            return false;
+        };
+        smithay::wayland::compositor::with_states(toplevel.wl_surface(), |states| {
+            let mut guard = states
+                .cached_state
+                .get::<smithay::wayland::shell::xdg::SurfaceCachedState>();
+            let limits = guard.current();
+            limits.min_size == limits.max_size && limits.min_size.w > 0 && limits.min_size.h > 0
+        })
     }
 
     fn widget_is_immovable(&self) -> bool {
