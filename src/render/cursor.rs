@@ -82,7 +82,7 @@ fn build_pointer_elements<R: DriftRenderer>(
     // gate also takes the pointer off the KMS hardware-cursor plane on udev,
     // which is fed from these same render elements; a touch drag's icon may
     // still be on it.
-    if state.cursor.hidden_by_touch {
+    if state.cursor.hidden_by_touch || state.camera_mode {
         return vec![];
     }
     let pointer = state.seat.get_pointer().unwrap();
