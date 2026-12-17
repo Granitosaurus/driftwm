@@ -476,6 +476,7 @@ dependencies = [
  "freedesktop-desktop-entry",
  "image",
  "inotify",
+ "input",
  "insta",
  "libc",
  "libdisplay-info",
