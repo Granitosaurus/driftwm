@@ -995,6 +995,9 @@ pub struct WindowRule {
     /// `Some(false)` maps the window without focusing it or moving the camera
     /// to it. `None` keeps the default focus-on-map behavior.
     pub focus_on_open: Option<bool>,
+    /// `Some(false)` takes the window out of snapping: it does not snap to its
+    /// neighbours while dragged or resized, and they do not snap to it.
+    pub snap: Option<bool>,
     /// `Some` makes the window a widget: excluded from navigation/alt-tab,
     /// always stacked below normal windows, and repositioned by
     /// `driftwm msg move` whatever its kind. The kind says whether it also
@@ -1071,6 +1074,7 @@ impl WindowRule {
 pub struct AppliedWindowRule {
     pub fullscreen: Option<bool>,
     pub focus_on_open: Option<bool>,
+    pub snap: Option<bool>,
     pub widget: Option<WidgetKind>,
     pub pinned_to_screen: bool,
     pub suspend_on_close: Option<bool>,
@@ -1131,6 +1135,9 @@ impl AppliedWindowRule {
         if let Some(f) = rule.focus_on_open {
             self.focus_on_open = Some(f);
         }
+        if let Some(v) = rule.snap {
+            self.snap = Some(v);
+        }
         if rule.blur {
             self.blur = true;
         }
@@ -1183,12 +1190,18 @@ impl AppliedWindowRule {
     pub fn widget_is_immovable(&self) -> bool {
         self.widget == Some(WidgetKind::Fixed)
     }
+
+    /// False for a window whose rule says `snap = false`.
+    pub fn takes_part_in_snapping(&self) -> bool {
+        self.snap != Some(false)
+    }
 }
 
 impl From<&WindowRule> for AppliedWindowRule {
     fn from(rule: &WindowRule) -> Self {
         Self {
             focus_on_open: rule.focus_on_open,
+            snap: rule.snap,
             widget: rule.widget,
             pinned_to_screen: rule.pinned_to_screen,
             suspend_on_close: rule.suspend_on_close,

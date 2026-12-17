@@ -95,6 +95,11 @@ pub trait WindowExt {
     fn declares_fixed_size(&self) -> bool {
         false
     }
+    /// False for a window whose rule says `snap = false`: it neither snaps to
+    /// its neighbours nor is snapped to.
+    fn takes_part_in_snapping(&self) -> bool {
+        true
+    }
     /// True only for a compositor-drawn suspended window (no client surface).
     fn is_suspended(&self) -> bool {
         false
@@ -232,6 +237,14 @@ impl WindowExt for Window {
             let limits = guard.current();
             limits.min_size == limits.max_size && limits.min_size.w > 0 && limits.min_size.h > 0
         })
+    }
+
+    fn takes_part_in_snapping(&self) -> bool {
+        use smithay::wayland::seat::WaylandFocus;
+        self.wl_surface()
+            .as_deref()
+            .and_then(crate::config::applied_rule)
+            .is_none_or(|r| r.takes_part_in_snapping())
     }
 
     fn widget_is_immovable(&self) -> bool {
