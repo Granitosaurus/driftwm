@@ -369,6 +369,7 @@ fn reading_the_splash_pin_leaves_it_young() {
         let request = Request::Pin {
             window: None,
             value: None,
+            output: None,
         };
         dispatch(request, f.state()).unwrap();
     });

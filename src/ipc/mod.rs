@@ -279,7 +279,11 @@ pub(crate) fn dispatch(request: Request, state: &mut DriftWm) -> Reply {
         Request::Move { window, to } => cmd_move(window, to, state),
         Request::Resize { window, to } => cmd_resize(window, to, state),
         Request::Opacity { window, value } => cmd_opacity(window, value, state),
-        Request::Pin { window, value } => cmd_pin(window, value, state),
+        Request::Pin {
+            window,
+            value,
+            output,
+        } => cmd_pin(window, value, output, state),
         Request::Close(sel) => cmd_close(sel, state),
         Request::Suspend(sel) => cmd_suspend(sel, state),
         Request::Relaunch(sel) => cmd_relaunch(sel, state),
@@ -1003,7 +1007,12 @@ fn cmd_opacity(window: Option<WindowSelector>, value: Option<f64>, state: &mut D
 }
 
 /// Screen-pinning as a bool: the scriptable form of `toggle-pin-to-screen`.
-fn cmd_pin(window: Option<WindowSelector>, value: Option<bool>, state: &mut DriftWm) -> Reply {
+fn cmd_pin(
+    window: Option<WindowSelector>,
+    value: Option<bool>,
+    output: Option<String>,
+    state: &mut DriftWm,
+) -> Reply {
     let window = match element_by_selector(state, window.as_ref())? {
         StageWindow::Client(window) => window,
         StageWindow::Suspended(_) => return Err("stand-ins can't be pinned".to_string()),
@@ -1013,6 +1022,17 @@ fn cmd_pin(window: Option<WindowSelector>, value: Option<bool>, state: &mut Drif
         return Ok(Response::Pin(pinned));
     };
     state.touch_young_window(&window);
+    if output.is_some() && !value {
+        return Err("an output only applies to pinning".to_string());
+    }
+    let target = match output {
+        Some(name) => Some(
+            state
+                .output_by_name(&name)
+                .ok_or_else(|| format!("no output named {name:?}"))?,
+        ),
+        None => None,
+    };
     // Fullscreen holds the pin for its duration — entry stashes it, exit
     // restores it — so neither direction is settable until the window leaves.
     if state.is_window_fullscreen(&window) {
@@ -1028,7 +1048,7 @@ fn cmd_pin(window: Option<WindowSelector>, value: Option<bool>, state: &mut Drif
         if not_on_screen_yet(state, &window) {
             return Err("this window is not on screen yet".to_string());
         }
-        state.pin_window(&window)?;
+        state.pin_window(&window, target.as_ref())?;
     } else {
         // Activating is only consistent when the target already holds focus; a
         // selector can reach any window. Widgets never activate.

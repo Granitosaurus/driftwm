@@ -59,6 +59,7 @@ fn pin(f: &mut Fixture, app_id: &str, on: bool) {
         Request::Pin {
             window: Some(WindowSelector::AppId(app_id.into())),
             value: Some(on),
+            output: None,
         },
         f.state(),
     );

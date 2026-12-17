@@ -1469,7 +1469,7 @@ fn a_pinned_window_stays_plain_at_a_sharp_rest() {
     zoom_to(&mut f, &output, 1.0);
     f.double_roundtrip(id);
     let window = window_by_app_id(&mut f, "pin").unwrap();
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     rest_at(&mut f, &output, id, 2.0);
 
     assert_eq!(scales(&mut f, id, &pinned), [120]);
@@ -1482,7 +1482,7 @@ fn a_pinned_windows_menu_stays_plain_at_a_sharp_rest() {
     zoom_to(&mut f, &output, 1.0);
     f.double_roundtrip(id);
     let window = window_by_app_id(&mut f, "pin").unwrap();
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     rest_at(&mut f, &output, id, 2.0);
 
     let menu = open_popup(&mut f, id, &pinned, popup_at((100, 50), (50, 50)));
@@ -2132,7 +2132,7 @@ fn a_window_pinned_at_a_sharp_rest_is_told_plain_and_sharp_again_when_unpinned()
     rest_at(&mut f, &output, id, 1.5);
     let window = window_by_app_id(&mut f, "app").unwrap();
 
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     f.double_roundtrip(id);
     let pinned = scales(&mut f, id, &surface);
     f.state().unpin_window(&window, false);
@@ -2514,7 +2514,7 @@ fn canvas_bars_are_redrawn_once_at_each_rest_that_changes_their_density() {
     zoom_to(&mut f, &output, 1.0);
     f.double_roundtrip(id);
     let pin = window_by_app_id(&mut f, "pin").unwrap();
-    f.state().pin_window(&pin).unwrap();
+    f.state().pin_window(&pin, None).unwrap();
     let sid = f.state().insert_suspended_for_test(
         1,
         (50, -100),

@@ -97,7 +97,7 @@ impl Scene {
 
     fn pin_a(&mut self) {
         let a = self.a.clone();
-        self.f.state().pin_window(&a).unwrap();
+        self.f.state().pin_window(&a, None).unwrap();
         self.give_b_the_keyboard();
     }
 

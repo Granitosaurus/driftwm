@@ -757,7 +757,7 @@ fn a_drag_citing_the_focus_a_pinned_title_bar_touch_gave_is_refused() {
     let mut s = scene(Config::default());
     let window = window_by_app_id(&mut s.f, "a").unwrap();
     give_ssd(&mut s.f, &window);
-    s.f.state().pin_window(&window).unwrap();
+    s.f.state().pin_window(&window, None).unwrap();
     // The bar is 25px tall, above the window's top edge at A_AT.
     touch_down(&mut s.f, Point::from((200.0, 88.0)), 0);
     s.f.roundtrip(s.a);
@@ -959,7 +959,7 @@ fn a_zoomed_out_drag_tells_a_pinned_window_where_the_finger_is_on_it_and_drops_t
     s.f.client(c).get_data_device();
     s.f.double_roundtrip(c);
     park_view(&mut s.f, AWAY, 0.5);
-    s.f.state().pin_window(&window).unwrap();
+    s.f.state().pin_window(&window, None).unwrap();
     assert_eq!(
         s.f.state().stage.pin_of(&window).unwrap().screen_pos,
         Point::from((200, 100)),

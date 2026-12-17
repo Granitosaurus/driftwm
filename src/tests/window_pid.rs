@@ -28,6 +28,7 @@ fn canvas_pinned_and_fullscreen_entries_carry_the_client_pid() {
         Request::Pin {
             window: Some(WindowSelector::AppId("pinned".into())),
             value: Some(true),
+            output: None,
         },
         f.state(),
     )
