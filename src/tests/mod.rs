@@ -72,6 +72,7 @@ mod fullscreen_exit_cost;
 mod fullscreen_handoff;
 mod gesture_move;
 mod gesture_resize;
+mod head_look;
 mod home;
 mod hot_corners;
 mod hotplug;

@@ -2249,3 +2249,41 @@ fn the_default_volume_brightness_and_media_keys_run_while_locked() {
         );
     }
 }
+
+#[test]
+fn head_look_defaults_to_off_and_parses_its_settings() {
+    let (config, warnings) = Config::from_toml_collect("").unwrap();
+    assert!(!config.head_look.enabled);
+    assert!(warnings.is_empty());
+
+    let toml = "[head_look]\nenabled = true\noutput = \"DP-1\"\ngain = 30.0\nrange = 0.5\ninvert_x = false\n";
+    let (config, warnings) = Config::from_toml_collect(toml).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let h = &config.head_look;
+    assert!(
+        h.enabled && !h.invert_x && h.invert_y,
+        "invert_y keeps its default"
+    );
+    assert_eq!((h.output.as_str(), h.gain, h.range), ("DP-1", 30.0, 0.5));
+    assert_eq!(h.listen, "127.0.0.1:4242");
+}
+
+#[test]
+fn head_look_enabled_without_an_output_is_switched_off_with_a_warning() {
+    let (config, warnings) = Config::from_toml_collect("[head_look]\nenabled = true\n").unwrap();
+    assert!(!config.head_look.enabled);
+    assert!(
+        warnings.iter().any(|w| w.contains("head_look")),
+        "{warnings:?}"
+    );
+}
+
+#[test]
+fn head_look_clamps_numbers_and_rejects_a_bad_listen_address() {
+    let toml = "[head_look]\ngain = 9999.0\nrange = 0.0\nlisten = \"nonsense\"\n";
+    let (config, warnings) = Config::from_toml_collect(toml).unwrap();
+    assert_eq!(config.head_look.gain, 500.0);
+    assert_eq!(config.head_look.range, 0.05);
+    assert_eq!(config.head_look.listen, "127.0.0.1:4242");
+    assert_eq!(warnings.len(), 3, "{warnings:?}");
+}
