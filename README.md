@@ -7,6 +7,11 @@
 </p>
 <p align="center"><sub>Primary repository: <a href="https://github.com/malbiruk/driftwm">GitHub</a> · Mirrors: <a href="https://radicle.network/nodes/oak.radicle.garden/rad%3Az3thbkTvNKX7KHVperByrPk3tcKBz">Radicle</a>, <a href="https://codeberg.org/malbiruk/driftwm">Codeberg</a></sub></p>
 
+> [!NOTE]
+> This is a fork: upstream's `main` plus a few patches (camera mode, head-look, window rules `snap` and
+> `resize_on_border`, and more). See [FORK.md](FORK.md) for what differs and how to take one patch.
+> The rest of this README is upstream's, unchanged.
+
 https://github.com/user-attachments/assets/155511a6-0a6e-4681-9061-21be1e93e02a
 
 Traditional window managers arrange windows to fit your screen. Stacking compositors do so by piling windows on top of each other; tiling compositors do so by squeezing them to fit and utilizing workspaces.
