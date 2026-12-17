@@ -23,7 +23,7 @@ use super::input_backend::{
 };
 use super::{
     Fixture, PositionOfI32, adopt_last_configure, assert_widget_below, canvas_loc, config,
-    end_grab, is_activated, map_window, motion, settle, window_by_app_id,
+    end_grab, is_activated, map_window, map_window_with_limits, motion, settle, window_by_app_id,
 };
 
 /// The evdev code `key_press` reports Alt as; `alt+left` is the default
@@ -725,6 +725,54 @@ widget = true
             Some((DecoTarget::Client(w), DecorationHit::ResizeBorder(_))) if w == nailed
         ),
         "the same band outside an immovable widget stays inert"
+    );
+}
+
+/// A movable widget whose client takes one size only (a picture, a sticker) has
+/// nothing to resize: its edges answer no resize band, so the pointer shows no
+/// resize cursor there. One that can be resized keeps its band.
+#[test]
+fn a_fixed_size_movable_widget_has_no_resize_margin() {
+    let mut f = Fixture::with_config(config(
+        r#"
+[[window_rules]]
+app_id = "picture"
+widget = "movable"
+
+[[window_rules]]
+app_id = "resizable"
+widget = "movable"
+"#,
+    ));
+    f.add_output(1, (1920, 1080));
+    origin_view(&mut f);
+    let id = f.add_client();
+
+    map_window_with_limits(&mut f, id, "picture", (200, 100), (200, 100), (200, 100));
+    let picture = window_by_app_id(&mut f, "picture").unwrap();
+    map_window(&mut f, id, "resizable", (200, 100));
+    let resizable = window_by_app_id(&mut f, "resizable").unwrap();
+    f.state()
+        .map_window(StageWindow::Client(picture.clone()), (0, 0), false);
+    f.state()
+        .map_window(StageWindow::Client(resizable.clone()), (1000, 0), false);
+
+    let picture_band = right_band(&mut f, &picture);
+    let resizable_band = right_band(&mut f, &resizable);
+
+    assert!(
+        !matches!(
+            f.state().decoration_under(picture_band),
+            Some((DecoTarget::Client(w), DecorationHit::ResizeBorder(_))) if w == picture
+        ),
+        "the band outside a fixed-size widget stays inert"
+    );
+    assert!(
+        matches!(
+            f.state().decoration_under(resizable_band),
+            Some((DecoTarget::Client(w), DecorationHit::ResizeBorder(_))) if w == resizable
+        ),
+        "a widget that can be resized keeps its band"
     );
 }
 
