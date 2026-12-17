@@ -11,6 +11,7 @@
 //! baseline (opt out with `Fixture::skip_baseline_check`).
 
 mod back_pan;
+mod camera_mode;
 mod capture_client;
 mod client;
 mod fixture;

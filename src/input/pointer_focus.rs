@@ -73,6 +73,12 @@ impl DriftWm {
         canvas_pos: Point<f64, smithay::utils::Logical>,
         pick_guard: bool,
     ) -> Option<(FocusTarget, Point<f64, smithay::utils::Logical>)> {
+        // Camera mode: the hidden cursor is over nothing, however far the
+        // canvas has scrolled, so no client sees the pointer or its input.
+        if self.camera_mode {
+            self.pointer_over = PointerOver::Canvas;
+            return None;
+        }
         if let Some(hit) = self.layer_above_windows_under(screen_pos, canvas_pos) {
             self.pointer_over = PointerOver::Layer;
             return Some(hit);
