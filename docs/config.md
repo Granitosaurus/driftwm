@@ -858,7 +858,7 @@ Actions:
 - `home-toggle` — jump to home ([navigation] home) and back
 - `zoom-in` — step zoom in
 - `zoom-out` — step zoom out
-- `zoom-reset` — zoom to 1.0
+- `zoom-reset` — zoom to 1.0 (or the output's nav_zoom)
 - `go-to-bookmark <name>` — jump to a bookmark
 - `set-bookmark <name>` — save the view's center as a bookmark
 - `move-to-bookmark <name>` — move the focused window to a bookmark
@@ -1371,6 +1371,7 @@ Supported fields:
 - `mode` — see above (default: preferred).
 - `focus_placement` — overrides the top-level focus_placement on this monitor.
 - `outer_gap` — overrides [snap] outer_gap on this monitor.
+- `nav_zoom` — zoom a navigation that resets zoom lands at on this monitor, and what zoom-reset zooms to (default: 1.0; range (0, 8], clamped to [zoom.interact_min, zoom.max] when used).
 - `hot_corners` — corner actions for this monitor (see below).
 
 Hot corners run any [keybindings] action when the cursor enters a corner of this output, and re-arm once it leaves. "none" leaves a corner unbound.

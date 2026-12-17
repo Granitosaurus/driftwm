@@ -1500,6 +1500,10 @@ pub struct OutputConfig {
     pub focus_placement: Option<FocusPlacement>,
     /// `None` inherits `[snap] outer_gap`.
     pub outer_gap: Option<f64>,
+    /// Zoom a navigation that resets zoom lands at on this monitor; `None`
+    /// means 1.0. Applied through [`DriftWm::navigation_target_zoom`], clamped
+    /// to `[zoom.interact_min, zoom.max]` at use.
+    pub nav_zoom: Option<f64>,
 }
 
 /// Which corner of the screen to bind a hot-corner action to.

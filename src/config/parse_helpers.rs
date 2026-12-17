@@ -916,6 +916,26 @@ pub(super) fn parse_output_rule(
         valid
     });
 
+    // Warn-and-inherit like `focus_placement`: a bad value shouldn't drop the
+    // whole entry. Only the hard ceiling `ZOOM_MAX_LIMIT` is checked here; the
+    // effective range depends on `zoom.interact_min` and `zoom.max`, so it is
+    // clamped where the value is used.
+    let nav_zoom = r.nav_zoom.and_then(|z| {
+        if z > 0.0 && z <= crate::canvas::ZOOM_MAX_LIMIT {
+            Some(z)
+        } else {
+            collect_warn(
+                errors,
+                format!(
+                    "config: [[outputs]] nav_zoom {z} for '{}' must be in (0, {}], using 1.0",
+                    r.name,
+                    crate::canvas::ZOOM_MAX_LIMIT
+                ),
+            );
+            None
+        }
+    });
+
     Ok(OutputConfig {
         name: r.name,
         scale,
@@ -925,6 +945,7 @@ pub(super) fn parse_output_rule(
         hot_corners,
         focus_placement,
         outer_gap,
+        nav_zoom,
     })
 }
 
