@@ -197,6 +197,7 @@ pub struct SessionConfig {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TabletSettings {
     pub map_to_output: Option<String>,
+    pub keep_aspect: bool,
 }
 
 #[derive(Debug, PartialEq)]
@@ -924,6 +925,7 @@ impl Config {
             let t = &raw.input.tablet;
             TabletSettings {
                 map_to_output: t.map_to_output.clone().filter(|o| o.as_str() != "none"),
+                keep_aspect: t.keep_aspect.unwrap_or(false),
             }
         };
 

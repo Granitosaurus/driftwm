@@ -79,6 +79,7 @@ pub(super) struct InputConfig {
 #[serde(default, deny_unknown_fields)]
 pub(super) struct TabletDeviceFileConfig {
     pub map_to_output: Option<String>,
+    pub keep_aspect: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Default)]

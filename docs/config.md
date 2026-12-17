@@ -305,6 +305,12 @@ Default: `"none"`
 
 Output this tablet maps to; "none" auto-detects (libinput tags, physical size, else the internal panel).
 
+### `keep_aspect`
+
+Default: `false`
+
+Use only the part of the tablet matching the output's aspect ratio (centred), so a circle drawn on the pad is a circle on screen. Without it the whole pad is stretched over the output.
+
 ## `[cursor]`
 
 ### `theme`
