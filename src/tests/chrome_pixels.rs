@@ -2427,7 +2427,7 @@ fn a_pinned_window_starts_its_close_fade_meeting_a_whole_ring_on_a_1_25x_output(
     };
     let (id, surface, window) = mapped.unwrap();
     scene.view((0.0, 0.0), 1.0);
-    scene.f.state().pin_window(&window).unwrap();
+    scene.f.state().pin_window(&window, None).unwrap();
     tick_until_settled(&mut scene.f);
     assert_eq!(
         scene.f.state().stage.pin_of(&window).unwrap().screen_pos,

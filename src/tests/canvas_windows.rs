@@ -210,6 +210,7 @@ fn a_pinned_window_does_not_count() {
         Request::Pin {
             window: Some(WindowSelector::Id(id)),
             value: Some(true),
+            output: None,
         },
         f.state(),
     )

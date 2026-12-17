@@ -1929,7 +1929,7 @@ fn a_window_pinned_during_the_hold_starts_no_canvas_drag() {
     let (mut f, id, window) = browser(MIDDLE_MOVES, 1.0);
 
     press(&mut f, &FakeDevice::mouse(), BTN_MIDDLE);
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     nudge(&mut f, 20.0);
     assert!(
         !grabbed(&mut f),
@@ -2149,7 +2149,7 @@ fn a_move_drag_on_a_fullscreen_window_pinned_before_moves_the_pin() {
     let (mut f, id, window) = browser(MIDDLE_MOVES, 1.0);
     let (under_id, under) = window_at(&mut f, "under", (0, 0));
     hold_view(&mut f, 1.0);
-    f.state().pin_window(&window).unwrap();
+    f.state().pin_window(&window, None).unwrap();
     let site = f.state().stage.pin_of(&window).unwrap().screen_pos;
     let output = f.state().active_output().unwrap();
     f.state().enter_fullscreen(&window, Some(output));
