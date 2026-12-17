@@ -107,6 +107,7 @@ impl fmt::Display for Action {
             Action::ToggleDecoration(mode) => write!(f, "toggle-decoration {mode}"),
             Action::SwitchLayout(target) => write!(f, "switch-layout {target}"),
             Action::ReloadConfig => f.write_str("reload-config"),
+            Action::HeadLookRecenter => f.write_str("head-look-recenter"),
             Action::ToggleCursorPan => f.write_str("toggle-cursor-pan"),
             Action::SetTrackpad(state) => write!(f, "set-trackpad {state}"),
             Action::Quit => f.write_str("quit"),

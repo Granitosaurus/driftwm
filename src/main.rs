@@ -249,6 +249,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // sockets that go away with the window.
     let export_to_session = backend_name == "udev";
 
+    data.sync_head_look_listener();
+
     // Export only session-level vars to systemd and D-Bus. Pass them through
     // Command::env() rather than relying on process env — the policy is "don't
     // touch process env at runtime", so the shell-out gets only what we hand it.
