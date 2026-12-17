@@ -28,8 +28,9 @@ use defaults::{
 use parse_helpers::{
     Warnings, clamp_warn, collect_warn, corrected_warn, finite_non_negative, non_negative,
     non_negative_or_inf, parse_backend_config, parse_canvas_size, parse_decoration_config,
-    parse_effects_config, parse_focus_placement, parse_output_outline, parse_output_rule,
-    parse_pattern, parse_restore_windows, parse_window_rule, parse_zoom_min, positive_or_default,
+    parse_effects_config, parse_focus_placement, parse_head_look, parse_output_outline,
+    parse_output_rule, parse_pattern, parse_restore_windows, parse_window_rule, parse_zoom_min,
+    positive_or_default,
 };
 use toml::{ConfigFile, expand_tilde};
 
@@ -334,6 +335,8 @@ pub struct Config {
     pub inactive_cursor_opacity: f64,
     pub decorations: DecorationConfig,
     pub output_outline: OutputOutlineSettings,
+    /// Head-tracking pan of one output's camera (see [`crate::head_look`]).
+    pub head_look: crate::head_look::HeadLookSettings,
     pub nav_anchors: Vec<Point<f64, Logical>>,
     /// The canvas point (internal, Y-down) home-toggle goes to and a new
     /// output's view starts centered on.
@@ -1507,6 +1510,7 @@ impl Config {
                 "cursor.inactive_opacity",
                 &mut errors,
             ),
+            head_look: parse_head_look(raw.head_look, &mut errors),
             output_outline: parse_output_outline(
                 raw.output.outline.unwrap_or_default(),
                 "output.outline",
