@@ -2268,7 +2268,9 @@ fn output_nav_zoom_parses_and_rejects_out_of_range() {
     assert_eq!(config.output_config("HDMI-A-1").unwrap().nav_zoom, None);
     assert_eq!(config.output_config("DP-2").unwrap().nav_zoom, None);
     assert!(errors.iter().any(|e| e.contains("nav_zoom")));
+}
 
+#[test]
 fn head_look_defaults_to_off_and_parses_its_settings() {
     let (config, warnings) = Config::from_toml_collect("").unwrap();
     assert!(!config.head_look.enabled);
