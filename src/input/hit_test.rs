@@ -883,9 +883,11 @@ impl DriftWm {
 
     /// Whether `element`, its content `size`, has a resize band at all: not
     /// while its frame is empty (a window before its first buffer), nor as an
-    /// immovable widget, which no hand resizes; otherwise every stand-in and
-    /// every window in our frame does, a client-drawn one unless fullscreen.
-    /// Without one, a border drawn round it is not its own either.
+    /// immovable widget, which no hand resizes, nor as a widget whose client
+    /// takes one size only (a picture has nothing to resize, so its edges show
+    /// no resize cursor); otherwise every stand-in and every window in our
+    /// frame does, a client-drawn one unless fullscreen. Without one, a border
+    /// drawn round it is not its own either.
     fn has_resize_band(&self, element: &StageWindow, size: Size<i32, Logical>) -> bool {
         if size.is_empty() {
             return false;
@@ -893,7 +895,9 @@ impl DriftWm {
         match element {
             StageWindow::Suspended(_) => true,
             StageWindow::Client(w) => {
-                !w.widget_is_immovable() && (self.in_our_frame(w) || !self.is_window_fullscreen(w))
+                !w.widget_is_immovable()
+                    && !(w.is_widget() && w.declares_fixed_size())
+                    && (self.in_our_frame(w) || !self.is_window_fullscreen(w))
             }
         }
     }
