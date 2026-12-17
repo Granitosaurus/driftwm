@@ -1566,6 +1566,7 @@ Supported fields:
 - `fullscreen` — true: open the window fullscreen.
 - `focus_on_open` — false: map the window without focusing it or moving the camera to it (default: true). A dialog takes focus only when its parent has it.
 - `snap` — false: take no part in snapping: the window does not snap to its neighbours while dragged or resized, and they do not snap to it (default: true). For free-form widgets such as stickers.
+- `resize_on_border` — false: this window has no invisible resize margin, so its edges show no resize cursor, whatever [mouse] resize_on_border says. A mouse binding such as resize-window still resizes it (default: follow [mouse] resize_on_border).
 - `widget` — a widget sits below normal windows, skipped by navigation and Alt-Tab:
   - widget = true — can't be moved or resized by hand (`msg move` still works)
   - widget = "movable" — drags, gestures, nudges and `msg resize` reach it too, and it snaps to other widgets
