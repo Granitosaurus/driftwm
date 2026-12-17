@@ -209,6 +209,28 @@ pub struct Config {
     pub trackpad_speed: f64,
     /// Multiplier for mouse drag pan (Mod+LMB or LMB on canvas). 1.0 = direct.
     pub mouse_speed: f64,
+    /// Multiplier for pointer motion while camera mode is on. 1.0 = one screen px of camera per px of motion.
+    pub camera_mode_speed: f64,
+    /// Camera mode direction: false = drag the canvas (motion right shifts content right), true = the camera follows the pointer (motion right looks right).
+    pub camera_mode_invert: bool,
+    /// Camera-mode gain at fast pointer speed (the gain ramps from `camera_mode_speed` up to this). 0 = flat gain.
+    pub camera_mode_speed_fast: f64,
+    /// Pointer speed (px/s) at which camera-mode gain has reached `camera_mode_speed_fast`.
+    pub camera_mode_speed_knee: f64,
+    /// Camera-mode pan smoothing (One Euro filter `mincutoff`, Hz; lower = smoother). 0 = off.
+    pub camera_mode_smoothing: f64,
+    /// Camera-mode smoothing `beta`: extra cutoff Hz per px/s of speed (higher = less lag in fast moves).
+    pub camera_mode_smoothing_beta: f64,
+    /// Camera mode zooms out as the pointer moves faster and back in as it slows.
+    pub camera_mode_auto_zoom: bool,
+    /// Camera-mode motion speed (screen px/s) above which auto zoom starts zooming out.
+    pub camera_mode_auto_zoom_speed: f64,
+    /// Smallest fraction of the resting zoom auto zoom will reach.
+    pub camera_mode_auto_zoom_range: f64,
+    /// Seconds the smoothed speed takes to follow a speed-up (lower = zooms out sooner).
+    pub camera_mode_auto_zoom_attack: f64,
+    /// Seconds the smoothed speed takes to follow a slow-down (lower = zooms back in sooner).
+    pub camera_mode_auto_zoom_release: f64,
     /// Multiplier for touchscreen pan gestures.
     pub touch_speed: f64,
     /// Scroll momentum on a 0–1 scale: 0 = off, 0.5 = default, 1 = floatiest.
@@ -373,6 +395,17 @@ impl Config {
         self.output_config(connector_name)
             .and_then(|c| c.outer_gap)
             .unwrap_or(self.snap_outer_gap)
+    }
+
+    /// Camera-mode pan shaping settings; inactive unless the curve or smoothing is set.
+    pub fn camera_mode_shaper(&self) -> crate::camera_shaper::ShaperConfig {
+        crate::camera_shaper::ShaperConfig {
+            speed: self.camera_mode_speed,
+            speed_fast: self.camera_mode_speed_fast,
+            knee: self.camera_mode_speed_knee,
+            smoothing: self.camera_mode_smoothing,
+            beta: self.camera_mode_smoothing_beta,
+        }
     }
 
     /// Inset from the usable area to a window's visual frame, in canvas px.
@@ -1068,6 +1101,64 @@ impl Config {
             1.0,
             &mut errors,
         );
+        let camera_mode_auto_zoom_speed = finite_non_negative(
+            raw.navigation.camera_mode_auto_zoom_speed,
+            "navigation.camera_mode_auto_zoom_speed",
+            800.0,
+            &mut errors,
+        )
+        .max(1.0);
+        let camera_mode_auto_zoom_range = finite_non_negative(
+            raw.navigation.camera_mode_auto_zoom_range,
+            "navigation.camera_mode_auto_zoom_range",
+            0.3,
+            &mut errors,
+        )
+        .clamp(0.05, 1.0);
+        let camera_mode_auto_zoom_attack = finite_non_negative(
+            raw.navigation.camera_mode_auto_zoom_attack,
+            "navigation.camera_mode_auto_zoom_attack",
+            0.15,
+            &mut errors,
+        )
+        .max(0.005);
+        let camera_mode_auto_zoom_release = finite_non_negative(
+            raw.navigation.camera_mode_auto_zoom_release,
+            "navigation.camera_mode_auto_zoom_release",
+            0.2,
+            &mut errors,
+        )
+        .max(0.005);
+        let camera_mode_speed = finite_non_negative(
+            raw.navigation.camera_mode_speed,
+            "navigation.camera_mode_speed",
+            3.0,
+            &mut errors,
+        );
+        let camera_mode_speed_fast = finite_non_negative(
+            raw.navigation.camera_mode_speed_fast,
+            "navigation.camera_mode_speed_fast",
+            0.0,
+            &mut errors,
+        );
+        let camera_mode_speed_knee = finite_non_negative(
+            raw.navigation.camera_mode_speed_knee,
+            "navigation.camera_mode_speed_knee",
+            600.0,
+            &mut errors,
+        );
+        let camera_mode_smoothing = finite_non_negative(
+            raw.navigation.camera_mode_smoothing,
+            "navigation.camera_mode_smoothing",
+            0.0,
+            &mut errors,
+        );
+        let camera_mode_smoothing_beta = finite_non_negative(
+            raw.navigation.camera_mode_smoothing_beta,
+            "navigation.camera_mode_smoothing_beta",
+            0.01,
+            &mut errors,
+        );
         let touch_speed = finite_non_negative(
             raw.navigation.touch_speed,
             "navigation.touch_speed",
@@ -1267,6 +1358,17 @@ impl Config {
             },
             trackpad_speed,
             mouse_speed,
+            camera_mode_speed,
+            camera_mode_invert: raw.navigation.camera_mode_invert.unwrap_or(false),
+            camera_mode_speed_fast,
+            camera_mode_speed_knee,
+            camera_mode_smoothing,
+            camera_mode_smoothing_beta,
+            camera_mode_auto_zoom: raw.navigation.camera_mode_auto_zoom.unwrap_or(false),
+            camera_mode_auto_zoom_speed,
+            camera_mode_auto_zoom_range,
+            camera_mode_auto_zoom_attack,
+            camera_mode_auto_zoom_release,
             touch_speed,
             drift,
             nudge_step: non_negative(

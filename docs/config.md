@@ -339,6 +339,72 @@ Default: `1.0`
 
 mouse drag pan multiplier (1.0 = direct, 0 = off)
 
+### `camera_mode_speed`
+
+Default: `3.0`
+
+pointer-to-camera multiplier while toggle-camera-mode is on (0 = off)
+
+### `camera_mode_speed_fast`
+
+Default: `0.0`
+
+gain when moving fast; the gain ramps from camera_mode_speed up to this (0 = flat gain)
+
+### `camera_mode_speed_knee`
+
+Default: `600.0`
+
+pointer px/s at which the gain has reached camera_mode_speed_fast
+
+### `camera_mode_smoothing`
+
+Default: `0.0`
+
+pan smoothing, One Euro cutoff in Hz at rest (lower = smoother, laggier; 0 = off)
+
+### `camera_mode_smoothing_beta`
+
+Default: `0.01`
+
+smoothing lets more through as you speed up: Hz per px/s (higher = less lag in fast moves)
+
+### `camera_mode_auto_zoom`
+
+Default: `false`
+
+camera mode zooms out as you move faster, back in as you slow
+
+### `camera_mode_auto_zoom_speed`
+
+Default: `800.0`
+
+screen px/s of motion where auto zoom starts zooming out
+
+### `camera_mode_auto_zoom_range`
+
+Default: `0.3`
+
+furthest auto zoom goes, as a fraction of the resting zoom (0.05-1)
+
+### `camera_mode_auto_zoom_attack`
+
+Default: `0.15`
+
+seconds to follow a speed-up (lower = zooms out sooner)
+
+### `camera_mode_auto_zoom_release`
+
+Default: `0.2`
+
+seconds to follow a slow-down (lower = zooms back in sooner)
+
+### `camera_mode_invert`
+
+Default: `false`
+
+camera mode direction: false = drag the canvas, true = camera follows the pointer
+
 ### `touch_speed`
 
 Default: `1.0`
@@ -871,6 +937,7 @@ Actions:
 - `toggle-pin-to-screen` — pin the focused window to the screen, ignoring pan and zoom
 - `toggle-decoration <mode>` — switch the focused window to server, minimal or none (the decoration rule's modes); again to return to the mode it opened with. Windows in client mode, and fit, fill, fullscreen, pinned or widget windows, are left alone
 - `reload-config` — hot-reload the config file
+- `toggle-camera-mode` — hide the cursor and let pointer motion pan the viewport, with drift, until toggled off
 - `toggle-cursor-pan` — toggle bare-cursor edge-pan (see [navigation.edge_pan])
 - `set-trackpad on|off|toggle` — turn every trackpad on or off for this session
 - `quit` — exit the compositor

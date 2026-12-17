@@ -656,6 +656,14 @@ pub enum ModeIntent {
     Max,
 }
 
+/// See [`DriftWm::camera_mode_auto`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CameraModeAuto {
+    pub base_zoom: f64,
+    pub speed: f64,
+    pub pending_px: f64,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ZoomAnimationAnchor {
     pub canvas: Point<f64, Logical>,
@@ -1515,6 +1523,18 @@ pub struct DriftWm {
     /// touches a screen edge. Toggled by
     /// [`Action::ToggleCursorPan`](driftwm::config::Action::ToggleCursorPan).
     pub cursor_edge_pan: bool,
+    /// Camera mode: pointer motion pans the viewport (with drift) instead of
+    /// moving the cursor, which is hidden. Toggled by
+    /// [`Action::ToggleCameraMode`](driftwm::config::Action::ToggleCameraMode).
+    pub camera_mode: bool,
+    /// Focus intent held aside while camera mode runs, restored on exit if its
+    /// window is still in view.
+    pub camera_mode_prev_focus: Option<FocusIntent>,
+    /// Camera-mode auto-zoom state: the zoom to rest at, the smoothed pointer
+    /// speed (screen px/s) and the motion banked since the last tick (screen px).
+    pub camera_mode_auto: CameraModeAuto,
+    /// Gain curve + smoothing for camera-mode pan, see [`driftwm::camera_shaper`].
+    pub camera_mode_shaper: driftwm::camera_shaper::PanShaper,
     pub touch_state: crate::input::touch::TouchState,
 }
 

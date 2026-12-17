@@ -376,6 +376,193 @@ impl DriftWm {
         }
     }
 
+    /// Enter or leave camera mode. Entering sets keyboard focus aside (nothing
+    /// may type into windows the camera is about to leave) and drops the
+    /// pointer's client focus; leaving coasts on the banked momentum and gives
+    /// focus back to the window it was on, if that is still at least partly in
+    /// view.
+    pub fn set_camera_mode(&mut self, on: bool) {
+        if self.camera_mode == on {
+            return;
+        }
+        let serial = smithay::utils::SERIAL_COUNTER.next_serial();
+        if on {
+            self.camera_mode_prev_focus = self.window_focus.clone();
+            self.camera_mode = true;
+            self.camera_mode_shaper.reset();
+            self.camera_mode_auto = super::CameraModeAuto {
+                base_zoom: self.zoom_target().unwrap_or(self.zoom()),
+                ..Default::default()
+            };
+            self.clear_focus_to_empty_canvas(serial);
+            let pointer = self.seat.get_pointer().unwrap();
+            pointer.motion(
+                self,
+                None,
+                &smithay::input::pointer::MotionEvent {
+                    location: pointer.current_location(),
+                    serial,
+                    time: crate::input::monotonic_time(),
+                },
+            );
+            pointer.frame(self);
+        } else {
+            self.camera_mode = false;
+            self.camera_mode_shaper.reset();
+            if self.config.camera_mode_auto_zoom {
+                // Settle back to the zoom auto zoom was resting at.
+                let base = self.camera_mode_auto.base_zoom;
+                self.aim_camera_zoom(base);
+            }
+            // Coast out on whatever velocity the last motion banked.
+            self.launch_momentum();
+            if let Some(super::FocusIntent::Surface(target)) = self.camera_mode_prev_focus.take()
+                && let Some(window) = self.window_for_surface_root(&target.0)
+                && self.window_visible_at_least(&window, 0.1)
+            {
+                self.set_window_focus(Some(target), serial);
+            }
+            self.refresh_pointer_focus();
+        }
+    }
+
+    /// Camera-mode pan on the active output: [`Self::drift_pan`] that leaves a
+    /// zoom in flight running. The anchor's canvas point travels with the
+    /// camera, as in [`Self::edge_pan_camera_on`], so the zoom tick doesn't pull
+    /// the step back — pan and zoom blend instead of cancelling.
+    ///
+    /// Returns the delta the camera took, zero when it did not move.
+    pub fn camera_mode_pan(
+        &mut self,
+        delta: Point<f64, Logical>,
+        time_ms: u32,
+    ) -> Point<f64, Logical> {
+        let Some(output) = self.active_output() else {
+            return Point::from((0.0, 0.0));
+        };
+        if self.is_output_fullscreen(&output) {
+            return Point::from((0.0, 0.0));
+        }
+        self.user_moved_camera();
+        {
+            let mut os = super::output_state(&output);
+            os.camera_target = None;
+            os.overview_return = None;
+            if let Some(anchor) = &mut os.zoom_animation_anchor {
+                anchor.canvas += delta;
+            }
+            os.momentum.accumulate(delta, time_ms);
+            os.camera.x += delta.x;
+            os.camera.y += delta.y;
+        }
+        self.update_output_from_camera();
+        self.schedule_momentum_timer(&output);
+        delta
+    }
+
+    /// Aim the active output's zoom at `target_zoom` around the viewport centre.
+    /// An anchor already in flight is kept, so repeated calls compound.
+    fn aim_camera_zoom(&mut self, target_zoom: f64) {
+        let Some(output) = self.active_output() else {
+            return;
+        };
+        if self.is_output_fullscreen(&output) {
+            return;
+        }
+        let target_zoom = target_zoom.clamp(self.min_zoom(), self.config.zoom_max);
+        let current = self.zoom_target().unwrap_or(self.zoom());
+        if (target_zoom - current).abs() < current * 0.002 {
+            return;
+        }
+        self.user_moved_camera();
+        let screen = self.usable_center_screen_on(&output);
+        let canvas = self.viewport_center_canvas();
+        let mut os = super::output_state(&output);
+        if os.zoom_animation_anchor.is_none() {
+            os.zoom_animation_anchor = Some(super::ZoomAnimationAnchor { canvas, screen });
+        }
+        os.zoom_target = Some(target_zoom);
+        os.camera_target = None;
+        os.overview_return = None;
+    }
+
+    /// Per-frame camera-mode pan: run the queued pointer motion through the
+    /// gain curve and smoothing, then pan like the direct path does. The cursor
+    /// is held to its screen spot by warping it with the camera. Runs before
+    /// [`Self::tick_camera_mode_auto_zoom`], which reads the speed it banks.
+    pub fn tick_camera_mode_pan(&mut self, dt: Duration) {
+        if !self.camera_mode {
+            return;
+        }
+        let cfg = self.config.camera_mode_shaper();
+        if !cfg.active() {
+            // Switched off by a config reload mid-mode: drop what was queued.
+            self.camera_mode_shaper.reset();
+            return;
+        }
+        let step = self.camera_mode_shaper.step(&cfg, dt.as_secs_f64());
+        if step == [0.0, 0.0] {
+            return;
+        }
+        let zoom = self.zoom();
+        let sign = if self.config.camera_mode_invert {
+            1.0
+        } else {
+            -1.0
+        };
+        let old_canvas = self.seat.get_pointer().unwrap().current_location();
+        let time_ms = super::monotonic_now().as_millis() as u32;
+        let moved = self.camera_mode_pan(
+            Point::from((step[0] * sign / zoom, step[1] * sign / zoom)),
+            time_ms,
+        );
+        self.camera_mode_auto.pending_px += step[0].hypot(step[1]);
+        if moved.x != 0.0 || moved.y != 0.0 {
+            self.warp_pointer(old_canvas + moved);
+        }
+    }
+
+    /// Per-frame auto zoom: the faster the pointer moves, the further out the
+    /// camera sits (scale × speed held roughly constant, after Igarashi &
+    /// Hinckley's speed-dependent automatic zooming), easing back in as it
+    /// slows. Speed is low-passed with a quick attack and a slow release, so a
+    /// twitch of the nub doesn't pump the zoom and a stop doesn't snap it back.
+    pub fn tick_camera_mode_auto_zoom(&mut self, dt: Duration) {
+        if !self.camera_mode || !self.config.camera_mode_auto_zoom {
+            return;
+        }
+        let (attack, release) = (
+            self.config.camera_mode_auto_zoom_attack,
+            self.config.camera_mode_auto_zoom_release,
+        );
+        let dt = dt.as_secs_f64().max(1e-4);
+        let auto = &mut self.camera_mode_auto;
+        let inst = std::mem::take(&mut auto.pending_px) / dt;
+        let tau = if inst > auto.speed { attack } else { release };
+        auto.speed += (inst - auto.speed) * (1.0 - (-dt / tau).exp());
+        let ratio = (self.config.camera_mode_auto_zoom_speed / auto.speed.max(1e-3))
+            .clamp(self.config.camera_mode_auto_zoom_range, 1.0);
+        let target = auto.base_zoom * ratio;
+        self.aim_camera_zoom(target);
+    }
+
+    /// Camera-mode zoom: step the active output's zoom target by `steps`
+    /// wheel-steps around the viewport centre, leaving momentum coasting. The
+    /// cursor is hidden and frozen in this mode, so it can't be the anchor.
+    pub fn camera_mode_zoom(&mut self, steps: f64) {
+        let factor = self.config.zoom_step.powf(steps);
+        if self.config.camera_mode_auto_zoom {
+            // The scroll sets the zoom to rest at; auto zoom works from there.
+            let base = (self.camera_mode_auto.base_zoom * factor)
+                .clamp(self.min_zoom(), self.config.zoom_max);
+            self.camera_mode_auto.base_zoom = base;
+            self.aim_camera_zoom(base);
+        } else {
+            let target = self.zoom_target().unwrap_or(self.zoom()) * factor;
+            self.aim_camera_zoom(target);
+        }
+    }
+
     /// Apply a viewport pan delta on a specific output (for grabs pinned to an output).
     /// `time_ms` is the libinput event timestamp (see [`canvas::VelocityTracker`]).
     ///
@@ -544,6 +731,8 @@ impl DriftWm {
         // Before the viewports: a view move a window animation was holding
         // (a fit's pan) is released here and takes its first step this frame.
         self.tick_window_animations(dt);
+        self.tick_camera_mode_pan(dt);
+        self.tick_camera_mode_auto_zoom(dt);
         // Re-arm cursor edge-pan from the current cursor position before the
         // per-output velocities are applied below (disarms outputs the cursor
         // has left; keeps the active output's speed stable frame-to-frame).

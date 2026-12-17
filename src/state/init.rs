@@ -452,6 +452,10 @@ impl DriftWm {
             texture_limit: driftwm::sharp_zoom::DEFAULT_TEXTURE_LIMIT,
             errors: init_errors,
             cursor_edge_pan: edge_pan_cursor,
+            camera_mode: false,
+            camera_mode_prev_focus: None,
+            camera_mode_auto: Default::default(),
+            camera_mode_shaper: Default::default(),
             touch_state: crate::input::touch::TouchState::new(),
         }
     }

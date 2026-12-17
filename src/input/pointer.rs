@@ -278,6 +278,10 @@ impl DriftWm {
         if self.space.outputs().next().is_none() {
             return;
         }
+        // Camera mode: the hidden cursor must not click whatever is under it.
+        if self.camera_mode {
+            return;
+        }
         // A scene change and this press can share one dispatch — a bar unmaps,
         // the finger lands — and the routing below reads `pointer_over` and
         // focus, which are only as fresh as the last pull.
@@ -1962,6 +1966,24 @@ impl DriftWm {
         // this scroll — a client, `drift_pan`, or nothing — sees the same
         // amounts.
         let amounts = self.damp_axis_amounts::<I>(&event, source);
+
+        // Camera mode: scroll is the third axis, zooming around the viewport
+        // centre while pointer motion pans. Sideways scroll has no use here and
+        // is swallowed with the rest, rather than reaching a window under the
+        // frozen cursor.
+        if self.camera_mode && !self.is_fullscreen() {
+            let v = event
+                .amount(Axis::Vertical)
+                .or_else(|| event.amount_v120(Axis::Vertical).map(|v| v * 15.0 / 120.0))
+                .unwrap_or(0.0);
+            if v != 0.0 {
+                self.camera_mode_zoom(-v / 30.0 * self.config.zoom_mouse_speed);
+            }
+            let frame = AxisFrame::new(Event::time(&event));
+            pointer.axis(self, frame);
+            pointer.frame(self);
+            return;
+        }
 
         // Discrete wheel-notch bindings (wheel-up / wheel-down) run any
         // action once per notch — volume on mod+shift+scroll and the like.

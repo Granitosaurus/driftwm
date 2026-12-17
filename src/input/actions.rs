@@ -794,6 +794,9 @@ impl DriftWm {
             Action::ToggleCursorPan => {
                 self.set_cursor_edge_pan(!self.cursor_edge_pan);
             }
+            Action::ToggleCameraMode => {
+                self.set_camera_mode(!self.camera_mode);
+            }
             Action::SetTrackpad(state) => self.set_trackpad(state),
             Action::Quit => {
                 tracing::info!("Quit action triggered — stopping compositor");
