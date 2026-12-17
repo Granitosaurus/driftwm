@@ -22,6 +22,7 @@ pub mod fit;
 mod focus;
 mod front_windows;
 mod fullscreen;
+mod head_look;
 mod init;
 mod interactive_move;
 mod keyboard_focus;
@@ -1535,6 +1536,10 @@ pub struct DriftWm {
     pub camera_mode_auto: CameraModeAuto,
     /// Gain curve + smoothing for camera-mode pan, see [`driftwm::camera_shaper`].
     pub camera_mode_shaper: driftwm::camera_shaper::PanShaper,
+    /// Head-tracking offset for the `[head_look]` output, see [`driftwm::head_look`].
+    pub head_look: driftwm::head_look::HeadLook,
+    /// The bound head-look UDP listener and the address it is on.
+    pub head_look_listener: Option<(String, smithay::reexports::calloop::RegistrationToken)>,
     pub touch_state: crate::input::touch::TouchState,
 }
 
