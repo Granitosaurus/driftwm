@@ -10,7 +10,7 @@ taken (yet). It is what one person's desktop runs, kept easy to read and easy to
   upstream: the branch to take if you want one thing and not the rest.
 - **Tags** `v<upstream>-dex.<n>` mark a rebuilt `main`.
 
-This fork is based on upstream `45f2041a` (v0.23.0 plus 61 commits, 2026-12-16).
+This fork is based on upstream `949613e9` (v0.23.0 plus 105 commits, 2026-12-17).
 
 ## Patches
 
