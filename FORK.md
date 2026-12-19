@@ -26,6 +26,7 @@ This fork is based on upstream `949613e9` (v0.23.0 plus 105 commits, 2026-12-17)
 | `feat/fixed-size-widgets` | A widget whose client declares one size (min = max) gets no resize margin or cursor. | not proposed |
 | `feat/window-rule-snap` | Window rule `snap = false`: the window neither snaps to neighbours nor is snapped to. | not proposed |
 | `feat/window-rule-resize-on-border` | Window rule `resize_on_border = false`: no invisible resize margin (no edge cursors) for one window; a `resize-window` binding still resizes it. | not proposed |
+| `feat/summon-rust` | `extras/summon`: `driftwm-summon` as a Rust binary, a drop-in for the script (one process, per-output spot, parks off-screen). | not proposed |
 
 The last three came out of using images as movable widget windows (stickers, as upstream's
 maintainer suggested for #344): a picture should dock to nothing, show no resize cursor, and still
