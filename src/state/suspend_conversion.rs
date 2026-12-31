@@ -246,7 +246,8 @@ impl DriftWm {
 
     /// Resolve a surface `app_id` to a launchable identity, using the warmed
     /// desktop-entry cache (built synchronously on the first miss if the warm
-    /// hasn't landed). Refreshes on directory-mtime change (cheap).
+    /// hasn't landed). Refreshes when a directory changed (cheap to
+    /// check).
     pub fn resolve_identity(&mut self, app_id: &str) -> Option<AppIdentity> {
         let cache = self.desktop_entry_cache.get_or_insert_with(|| {
             tracing::info!(
