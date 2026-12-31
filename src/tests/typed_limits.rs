@@ -112,6 +112,7 @@ fn stand_in_entry(id: u64, app_id: &str, position: [i64; 2]) -> SessionEntry {
         focused: false,
         relaunch_command: None,
         relaunch_label: None,
+        toplevel_key: None,
     }
 }
 

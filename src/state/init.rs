@@ -189,6 +189,8 @@ impl DriftWm {
             &dh,
             client_is_unrestricted,
         );
+        let session_management_state =
+            driftwm::protocols::session_management::SessionManagementState::new::<Self>(&dh);
         let session_lock_manager_state =
             SessionLockManagerState::new::<Self, _>(&dh, client_is_unrestricted);
         let tablet_state = smithay::wayland::tablet_manager::TabletManagerState::new::<Self>(&dh);
@@ -341,6 +343,8 @@ impl DriftWm {
             screencopy_state,
             output_management_state,
             output_power_state,
+            session_management_state,
+            toplevel_sessions: Default::default(),
             kde_decoration_state,
             dpms_off_outputs: HashSet::new(),
             pending_dpms: HashMap::new(),

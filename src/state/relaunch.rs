@@ -97,7 +97,7 @@ impl DriftWm {
         let Some(s) = self.find_suspended(id) else {
             return true;
         };
-        if self.pending_relaunches.contains_key(&id) {
+        if self.pending_relaunches.contains_key(&id) || self.session_is_starting(id) {
             return true;
         }
 
@@ -254,6 +254,23 @@ impl DriftWm {
         }
     }
 
+    /// Make stand-in `id` wait for the window its client named for it, which a
+    /// grab keeps from taking the slot now.
+    pub(super) fn pend_named_return(&mut self, id: SuspendedId) {
+        let now = Instant::now();
+        self.pending_relaunches
+            .entry(id)
+            .or_insert(PendingRelaunch {
+                token: None,
+                given_back: false,
+                spawned_at: now,
+                fallback_from: now,
+                fallback: Duration::ZERO,
+                deadline: now + RELAUNCH_TTL,
+                held: false,
+            });
+    }
+
     /// Garbage-collect pending relaunches whose 30s deadline has passed,
     /// deregistering their tokens and reverting the "launching…" label. Takes
     /// `now` explicitly so tests drive expiry deterministically; production
@@ -304,7 +321,7 @@ impl DriftWm {
             || window.is_modal()
             || self.live_rule_for(window).is_some_and(|r| r.is_widget());
 
-        if let Some(sid) = stashed {
+        if let Some(sid) = stashed.filter(|&sid| !self.named_for_another(window, sid)) {
             let pending = self
                 .pending_relaunches
                 .get(&sid)
@@ -331,6 +348,7 @@ impl DriftWm {
             .filter(|(sid, _)| {
                 self.find_suspended(**sid)
                     .is_some_and(|s| s.identity.app_id == app_id)
+                    && !self.named_for_another(window, **sid)
             })
             .map(|(&sid, p)| (sid, p))
             .collect();

@@ -303,6 +303,10 @@ impl XdgShellHandler for DriftWm {
         // can't match above; sweep any fullscreen entry it left behind.
         self.reap_dead_fullscreen();
 
+        if let Some(window) = &window {
+            self.save_closing_toplevel(window, &wl_surface, fullscreen_restore_rect);
+        }
+
         // A young window that adopted a stand-in's slot gives it back, in place
         // of the conversion below; a fullscreen one does not.
         if let Some(window) = &window

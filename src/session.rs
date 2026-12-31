@@ -14,6 +14,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::protocols::session_management::ToplevelKey;
+
 /// The current on-disk schema version. A file from an *older* version is read
 /// and converted by the caller; anything else — a newer schema this build cannot
 /// know, or a garbled number — is quarantined, so a downgrade never misparses a
@@ -73,6 +75,31 @@ pub struct SessionEntry {
     /// Additive: a file without this field has no label.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relaunch_label: Option<String>,
+    /// The window's name in its client's session (`xdg-session-management-v1`),
+    /// so the client can ask for this very stand-in. Additive: a file without
+    /// this field restores a window matched by its app alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toplevel_key: Option<ToplevelKey>,
+}
+
+/// A client's session (`xdg-session-management-v1`): the windows it can ask
+/// for by name, whether or not they left a stand-in.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ToplevelSession {
+    /// Unix seconds a client last had it open.
+    pub seen: u64,
+    #[serde(default)]
+    pub toplevels: std::collections::BTreeMap<String, SavedToplevel>,
+}
+
+/// Where a named window last was: its content, without chrome, `position` the
+/// centre in Y-up rule coordinates.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedToplevel {
+    pub position: [i64; 2],
+    pub size: [i32; 2],
+    /// Unix seconds it was last open.
+    pub seen: u64,
 }
 
 /// A per-output camera/zoom, mirroring the runtime state file's shape.
@@ -96,6 +123,10 @@ pub struct SessionEnvelope {
     /// file predating this field defaults to empty.
     #[serde(default)]
     pub bookmarks: std::collections::BTreeMap<String, [f64; 2]>,
+    /// Named windows by client session id. Additive: a file predating this
+    /// field defaults to empty.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub toplevel_sessions: std::collections::BTreeMap<String, ToplevelSession>,
 }
 
 impl SessionEnvelope {
@@ -107,6 +138,7 @@ impl SessionEnvelope {
             entries: Vec::new(),
             outputs: std::collections::BTreeMap::new(),
             bookmarks: std::collections::BTreeMap::new(),
+            toplevel_sessions: Default::default(),
         }
     }
 }
@@ -264,6 +296,7 @@ mod tests {
             focused: false,
             relaunch_command: None,
             relaunch_label: None,
+            toplevel_key: None,
         }
     }
 
@@ -285,6 +318,7 @@ mod tests {
             entries: vec![entry(1, Origin::Explicit), entry(2, Origin::Quit)],
             outputs,
             bookmarks: BTreeMap::new(),
+            toplevel_sessions: Default::default(),
         };
 
         write(&path, &envelope, false).unwrap();
@@ -333,6 +367,7 @@ mod tests {
             entries: vec![entry(1, Origin::Explicit)],
             outputs: BTreeMap::new(),
             bookmarks: BTreeMap::new(),
+            toplevel_sessions: Default::default(),
         }
     }
 
@@ -390,6 +425,7 @@ mod tests {
             entries: vec![csd, entry(2, Origin::Explicit)],
             outputs: BTreeMap::new(),
             bookmarks: BTreeMap::new(),
+            toplevel_sessions: Default::default(),
         };
         write(&path, &envelope, false).unwrap();
         let read_back = read(&path);
@@ -545,6 +581,7 @@ mod tests {
             entries: vec![entry(1, Origin::Explicit), entry(2, Origin::Quit)],
             outputs: BTreeMap::new(),
             bookmarks: BTreeMap::new(),
+            toplevel_sessions: Default::default(),
         };
         write(&path, &original, false).unwrap();
 
@@ -559,6 +596,7 @@ mod tests {
             entries: carried,
             outputs: BTreeMap::new(),
             bookmarks: BTreeMap::new(),
+            toplevel_sessions: Default::default(),
         };
         write(&path, &rewritten, false).unwrap();
 
@@ -581,6 +619,7 @@ mod tests {
             entries: vec![labelled, unlabelled, entry(3, Origin::Explicit)],
             outputs: BTreeMap::new(),
             bookmarks: BTreeMap::new(),
+            toplevel_sessions: Default::default(),
         };
         write(&path, &envelope, false).unwrap();
         let raw = std::fs::read_to_string(&path).unwrap();
