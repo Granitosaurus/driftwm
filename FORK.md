@@ -10,7 +10,8 @@ taken (yet). It is what one person's desktop runs, kept easy to read and easy to
   upstream: the branch to take if you want one thing and not the rest.
 - **Tags** `v<upstream>-dex.<n>` mark a rebuilt `main`.
 
-This fork is based on upstream `949613e9` (v0.23.0 plus 105 commits, 2026-12-17).
+This fork is based on upstream `949613e9` (v0.23.0 plus 105 commits, 2026-12-17). `upstream-main`
+is ahead of that since 2026-12-31 (v0.25.0 and later); the patches are not rebased onto it yet.
 
 ## Patches
 
@@ -28,8 +29,9 @@ This fork is based on upstream `949613e9` (v0.23.0 plus 105 commits, 2026-12-17)
 | `feat/window-rule-resize-on-border` | Window rule `resize_on_border = false`: no invisible resize margin (no edge cursors) for one window; a `resize-window` binding still resizes it. | not proposed |
 | `feat/summon-rust` | `extras/summon`: `driftwm-summon` as a Rust binary, a drop-in for the script (one process, per-output spot, parks off-screen). | not proposed |
 | `feat/session-management` | `xdg-session-management-v1`: an app that names its windows (Firefox 162+ on a GTK 3 with `xdg-toplevel-realized`) gets each one back in its own place after a restart. | not proposed |
+| `feat/desktop-entry-repointed-dirs` | An app installed or updated by a NixOS switch can be suspended and relaunched without a relogin. | `fix/desktop-entry-repointed-dirs` is the same patch on upstream's current `main`, for a pull request |
 
-The last three came out of using images as movable widget windows (stickers, as upstream's
+`feat/fixed-size-widgets`, `feat/window-rule-snap` and `feat/window-rule-resize-on-border` came out of using images as movable widget windows (stickers, as upstream's
 maintainer suggested for #344): a picture should dock to nothing, show no resize cursor, and still
 resize with a binding. Each has a test that fails without it.
 
