@@ -6,6 +6,7 @@ pub mod image_copy_capture;
 pub mod output_management;
 pub mod output_power;
 pub mod screencopy;
+pub mod session_management;
 pub mod virtual_keyboard;
 
 /// Whether a client-sent fd is one the compositor can read on the event loop:

@@ -956,6 +956,7 @@ fn a_stand_in_restored_outside_stays_there() {
         focused: false,
         relaunch_command: None,
         relaunch_label: None,
+        toplevel_key: None,
     };
     let envelope = SessionEnvelope {
         version: session::VERSION,
@@ -963,6 +964,7 @@ fn a_stand_in_restored_outside_stays_there() {
         saved_at: 0,
         entries: vec![entry],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
     let mut f = Fixture::with_config(config(&format!(

@@ -43,6 +43,7 @@ drm-ffi = "0.9"
 bytemuck = { version = "1.25", features = ["derive"] }
 cosmic-text = { version = "0.17.0", features = ["shape-run-cache"] }
 sd-notify = "0.4"
+wayland-scanner = "0.31.10"
 tracy-client = { version = "0.18.4", default-features = false, optional = true }
 
 [dev-dependencies]

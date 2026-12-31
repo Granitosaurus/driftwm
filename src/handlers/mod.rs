@@ -396,6 +396,9 @@ impl XdgActivationHandler for DriftWm {
             // The press expressed placement intent at the stand-in's slot, so
             // adopt the window into it.
             if let Some(window) = window {
+                if self.named_for_another(&window, sid) {
+                    return;
+                }
                 self.resolve_placed_adopt(
                     &window,
                     &root,

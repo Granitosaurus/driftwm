@@ -31,6 +31,7 @@ use crate::surface_tree::focus_belongs_to_toplevel;
 
 use super::fence::frame_of;
 use super::relaunch::RelaunchMatch;
+use super::toplevel_sessions::SessionSlot;
 
 /// What a toplevel gathers before its placement pass. `pending_fit` /
 /// `pending_fullscreen` stay outside it: they keep queueing while a deferred
@@ -109,11 +110,25 @@ impl DriftWm {
         // establish a *membership* off — pinning it or sending it fullscreen for
         // the duration is exactly what the flush's carve-outs would then dismiss
         // the stand-in for.
-        let relaunch = if has_size {
-            let fixed_at = pending.fixed.then_some(geo.size);
-            self.claim_adoption_target(window, root, pending.adoption.take(), fixed_at)
-        } else {
-            None
+        let slot = self.session_slot(window);
+        let relaunch = match slot {
+            Some(slot) if !has_size => {
+                self.offer_session_slot(window, slot);
+                None
+            }
+            _ if !has_size => None,
+            // The name says which window this is, so it outranks a token, which
+            // the app may show on any of the windows it restores.
+            Some(SessionSlot::StandIn(sid)) => self.claim_named_standin(window, root, sid),
+            Some(SessionSlot::Rect(_)) => None,
+            None => {
+                let fixed_at = pending.fixed.then_some(geo.size);
+                self.claim_adoption_target(window, root, pending.adoption.take(), fixed_at)
+            }
+        };
+        let session_rect = match slot {
+            Some(SessionSlot::Rect(rect)) => Some(rect),
+            _ => None,
         };
         let (adopted_sid, in_front_of) = match relaunch {
             Some(RelaunchMatch::Adopt(sid)) => (Some(sid), None),
@@ -165,7 +180,7 @@ impl DriftWm {
         let forced_size = applied
             .as_ref()
             .and_then(|a| a.size)
-            .filter(|_| !pending.size_forced);
+            .filter(|_| !pending.size_forced && slot.is_none());
 
         // Capture preferred size once; later updated only by
         // resizes and fills. Adoption sets its own
@@ -186,7 +201,10 @@ impl DriftWm {
         // it, as an adopting window does, whatever the rules say.
         let may_focus = match in_front_of {
             Some(sid) => self.window_focus == Some(FocusIntent::Suspended(sid)),
-            None => self.may_focus_on_map(window, applied.as_ref()),
+            None => {
+                self.may_focus_on_map(window, applied.as_ref())
+                    && !(session_rect.is_some() && self.session_landed(window))
+            }
         };
 
         let placement = if let Some(sid) = adopted_sid {
@@ -240,15 +258,22 @@ impl DriftWm {
             // location — skip positioning so bar-shifted
             // centering doesn't override that.
             let redirect = self.redirected_anchor(window, pending.anchor.as_ref());
-            let spawn = self.canvas_spawn(
-                window,
-                applied.as_ref(),
-                in_front_of,
-                pending.anchor.as_ref(),
-                redirect.as_ref(),
-                geo.size,
-                chrome,
-            );
+            let spawn = match session_rect {
+                Some(rect) => CanvasSpawn {
+                    pos: rect.loc,
+                    at_cursor: false,
+                    behind_fullscreen: false,
+                },
+                None => self.canvas_spawn(
+                    window,
+                    applied.as_ref(),
+                    in_front_of,
+                    pending.anchor.as_ref(),
+                    redirect.as_ref(),
+                    geo.size,
+                    chrome,
+                ),
+            };
             // Its youth records the anchor it was redirected to: if it leads
             // too, its app's next windows land the same way.
             if let Some((anchor, _)) = redirect {
@@ -404,6 +429,7 @@ impl DriftWm {
                 // reveal tells.
                 self.window_placed_fresh(window);
             }
+            self.finish_session_restore(window);
         } else {
             self.map_pending.insert(root.clone(), pending);
         }

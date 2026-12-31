@@ -38,6 +38,7 @@ use driftwm::session::{self, Origin, SessionEntry, SessionEnvelope, SessionOutpu
 use driftwm::window_ext::WindowExt;
 
 use super::persistence::viewport_moved;
+use super::toplevel_sessions::toplevel_key;
 use super::{
     AUTO_PLACE_CLUSTER_THRESHOLD, DriftWm, RelaunchCommand, StageWindow, SuspendedId,
     SuspendedWindow, output_state,
@@ -220,6 +221,7 @@ impl DriftWm {
         // side carries it forward verbatim (so flipping the flag on later loses
         // nothing), and with it on we overlay it onto the config seeds here — a
         // restored value wins per name, config seeds fill the names the file lacks.
+        self.toplevel_sessions.saved = envelope.toplevel_sessions;
         self.session_store.durable_bookmarks = bounded_bookmarks(envelope.bookmarks);
         if self.config.session.restore_bookmarks {
             let overlay = self.session_store.durable_bookmarks.clone();
@@ -263,6 +265,7 @@ impl DriftWm {
         *s.relaunch_command.borrow_mut() = entry
             .relaunch_command
             .and_then(|argv| RelaunchCommand::new(argv, entry.relaunch_label));
+        *s.toplevel_key.borrow_mut() = entry.toplevel_key;
         self.map_window(StageWindow::Suspended(s), loc, false);
         sid
     }
@@ -335,6 +338,9 @@ impl DriftWm {
             });
             if app_pending {
                 waiting.push(id);
+                continue;
+            }
+            if self.session_is_running(id) {
                 continue;
             }
             // An app with nothing to launch is logged and stays dormant.
@@ -548,6 +554,7 @@ impl DriftWm {
         let Some(path) = self.session_store.path.clone() else {
             return;
         };
+        self.save_open_toplevels();
         let envelope = self.build_session_envelope(include_live);
         // Never fsync'd: it would block the main loop once a second through a
         // drag or a pan, and buys nothing against the crashes this file is for.
@@ -694,6 +701,7 @@ impl DriftWm {
             } else {
                 self.session_store.durable_bookmarks.clone()
             },
+            toplevel_sessions: self.toplevel_sessions.saved.clone(),
         }
     }
 
@@ -795,13 +803,14 @@ impl DriftWm {
             focused: false,
             relaunch_command,
             relaunch_label,
+            toplevel_key: toplevel_key(client),
         }
     }
 
     /// The canvas rect a live window restores to. Fullscreen and pinned windows
     /// live in screen space, so use the geometry the stand-in would land at: the
     /// pre-fullscreen saved rect, or the unpin-to-canvas landing.
-    fn live_window_rect(&self, window: &Window) -> (CanvasLoc, Size<i32, Logical>) {
+    pub(super) fn live_window_rect(&self, window: &Window) -> (CanvasLoc, Size<i32, Logical>) {
         if let Some(output) = window
             .wl_surface()
             .and_then(|s| self.find_fullscreen_output_for_surface(&s))
@@ -875,6 +884,7 @@ fn suspended_entry(s: &SuspendedWindow, loc: CanvasLoc, chrome: Chrome) -> Sessi
         focused: false,
         relaunch_command,
         relaunch_label,
+        toplevel_key: s.toplevel_key.borrow().clone(),
     }
 }
 
@@ -896,7 +906,7 @@ fn merge_saved_cameras(
     durable
 }
 
-fn now_unix() -> u64 {
+pub(super) fn now_unix() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -926,13 +936,9 @@ fn body_entry_to_frame(mut entry: SessionEntry, chrome: Chrome) -> SessionEntry 
 /// non-negative; the upper bound is the largest stand-in) and positions within
 /// [`POSITION_LIMIT`].
 fn valid_entry_geometry(entry: &SessionEntry) -> bool {
-    let sizes = 1..=crate::decorations::MAX_BUFFER_EXTENT;
     let [w, h] = entry.size;
     let [x, y] = entry.position;
-    let ok = sizes.contains(&w)
-        && sizes.contains(&h)
-        && (-POSITION_LIMIT..=POSITION_LIMIT).contains(&x)
-        && (-POSITION_LIMIT..=POSITION_LIMIT).contains(&y);
+    let ok = valid_geometry(entry.size, entry.position);
     if !ok {
         tracing::warn!(
             "session store: dropping '{}' with out-of-range geometry (size {w}x{h}, pos {x},{y})",
@@ -940,6 +946,15 @@ fn valid_entry_geometry(entry: &SessionEntry) -> bool {
         );
     }
     ok
+}
+
+/// Whether a saved size and position are ones a window can have.
+pub(super) fn valid_geometry([w, h]: [i32; 2], [x, y]: [i64; 2]) -> bool {
+    let sizes = 1..=crate::decorations::MAX_BUFFER_EXTENT;
+    sizes.contains(&w)
+        && sizes.contains(&h)
+        && (-POSITION_LIMIT..=POSITION_LIMIT).contains(&x)
+        && (-POSITION_LIMIT..=POSITION_LIMIT).contains(&y)
 }
 
 /// Rebuild an entry's relaunch command through [`RelaunchCommand::new`], so a
@@ -1066,6 +1081,7 @@ mod tests {
             focused: false,
             relaunch_command: None,
             relaunch_label: None,
+            toplevel_key: None,
         }
     }
 

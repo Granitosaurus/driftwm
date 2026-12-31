@@ -126,6 +126,7 @@ mod screenshot_write;
 mod scroll_liftoff;
 mod send_to_output;
 mod session_lock;
+mod session_management;
 mod session_restore;
 mod sharp_zoom;
 mod snap_actions;

@@ -17,6 +17,7 @@ use smithay::wayland::seat::WaylandFocus;
 use smithay::wayland::shell::xdg::ToplevelSurface;
 
 use driftwm::desktop_entry::AppIdentity;
+use driftwm::protocols::session_management::ToplevelKey;
 use driftwm::session::Origin;
 use driftwm::stage::StageElement;
 use driftwm::window_ext::WindowExt;
@@ -71,6 +72,8 @@ pub struct SuspendedWindow {
     pub csd: bool,
     /// Relaunch command overriding the `.desktop` entry's `Exec=`.
     pub relaunch_command: RefCell<Option<RelaunchCommand>>,
+    /// The name its client can ask for this window by.
+    pub toplevel_key: RefCell<Option<ToplevelKey>>,
     pub chrome: RefCell<SuspendedChrome>,
 }
 
@@ -151,6 +154,7 @@ impl SuspendedWindow {
             origin,
             csd,
             relaunch_command: RefCell::new(None),
+            toplevel_key: RefCell::new(None),
             chrome: RefCell::new(SuspendedChrome::default()),
         }
     }

@@ -48,6 +48,7 @@ mod sharp_zoom;
 mod stage_window;
 mod suspend_conversion;
 mod suspended;
+mod toplevel_sessions;
 mod viewport;
 pub(crate) mod viewport_animation;
 pub(crate) mod window_animation;
@@ -1072,6 +1073,8 @@ pub struct DriftWm {
     pub screencopy_state: driftwm::protocols::screencopy::ScreencopyManagerState,
     pub output_management_state: driftwm::protocols::output_management::OutputManagementState,
     pub output_power_state: driftwm::protocols::output_power::OutputPowerState,
+    pub session_management_state: driftwm::protocols::session_management::SessionManagementState,
+    pub toplevel_sessions: toplevel_sessions::ToplevelSessions,
     pub kde_decoration_state: KdeDecorationState,
     /// Outputs currently in DPMS off; render loop skips these.
     pub dpms_off_outputs: HashSet<Output>,

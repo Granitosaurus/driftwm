@@ -302,6 +302,28 @@ The command is run as you, from the compositor's environment — anything that c
 reach the IPC socket (mode `0600`) can already run commands through `exec`, so
 this adds no new access.
 
+## Apps that name their windows
+
+An app that supports `xdg-session-management-v1` (Firefox 162 and newer, with a
+GTK 3 that has the `xdg-toplevel-realized` signal) gives each of its windows a
+name and asks for them back by name when it restores its own session. driftwm
+then tells the app's windows apart, which the match by `app_id` can't:
+
+- **After a restart of driftwm**, each window takes its own stand-in, in
+  whatever order the app opens them. Relaunching one stand-in starts the app
+  once, and the app's other windows take theirs along with it.
+- **After a restart of the app**, each window opens where it last was, at the
+  size it had, with or without a stand-in. The first one opens like any new
+  window; the others leave the focus and the camera alone.
+
+The app decides what it restores. In Firefox that takes *Open previous windows
+and tabs* in its settings; a window it doesn't bring back, such as one closed
+before the restart, leaves its stand-in dormant. Relaunching that one opens a
+new window in the slot.
+
+There is no option for this. Places are kept in the session file for 90 days
+after a window was last open.
+
 ## The session file
 
 The session lives at `~/.local/state/driftwm/session.json` (respects

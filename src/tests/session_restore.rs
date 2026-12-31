@@ -122,6 +122,7 @@ fn entry(id: u64, app: &str, origin: Origin) -> SessionEntry {
         focused: false,
         relaunch_command: None,
         relaunch_label: None,
+        toplevel_key: None,
     }
 }
 
@@ -357,6 +358,7 @@ fn an_empty_relaunch_command_in_the_file_relaunches_from_the_desktop_entry() {
             entry_with_command(2, "beta", vec!["", "--resume"]),
         ],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -415,6 +417,7 @@ fn a_carried_entry_loses_its_empty_relaunch_command() {
         saved_at: 0,
         entries: vec![carried],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -462,6 +465,7 @@ fn a_stray_or_empty_relaunch_label_loads_as_none() {
             empty(4, "delta", Origin::Quit),
         ],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -540,6 +544,7 @@ fn restored_stand_in_has_clickable_label() {
         saved_at: 0,
         entries: vec![entry(1, "myapp", Origin::Explicit)],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -729,6 +734,7 @@ fn an_off_screen_restored_focus_is_withheld() {
         saved_at: 0,
         entries: vec![far],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -770,6 +776,7 @@ fn a_withheld_restored_focus_survives_to_the_next_boot() {
         saved_at: 0,
         entries: vec![far],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -848,6 +855,7 @@ fn a_carried_entry_loses_its_stale_focus_flag() {
         saved_at: 0,
         entries: vec![entry(1, "keepme", Origin::Explicit), stale],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -897,6 +905,7 @@ fn flag_off_materializes_explicit_and_carries_quit() {
             entry(2, "onlyquit", Origin::Quit),
         ],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -936,6 +945,7 @@ fn restore_flip_on_drops_carried_quit_for_relaunched_app() {
         saved_at: 0,
         entries: vec![entry(2, "onlyquit", Origin::Quit)],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -992,6 +1002,7 @@ fn restore_flip_on_preserves_unrelaunched_carried_quit() {
             entry(2, "appb", Origin::Quit),
         ],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -1051,6 +1062,7 @@ fn durable_camera_seeds_fresh_boot() {
         saved_at: 0,
         entries: Vec::new(),
         outputs,
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -1380,6 +1392,7 @@ fn out_of_range_entry_is_dropped_and_not_carried() {
         saved_at: 0,
         entries: vec![bad, good],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -1470,8 +1483,10 @@ fn v2_session_entry_round_trips_unchanged() {
             focused: false,
             relaunch_command: None,
             relaunch_label: None,
+            toplevel_key: None,
         }],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -1538,6 +1553,7 @@ fn invalid_zoom_seed_is_ignored_and_reserializes_sane() {
         saved_at: 0,
         entries: Vec::new(),
         outputs,
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -1601,6 +1617,7 @@ fn restore_camera_off_skips_seed_but_materializes_windows() {
         // isolates the camera flag.
         entries: vec![entry(1, "good", Origin::Explicit)],
         outputs,
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -1675,6 +1692,7 @@ fn restore_camera_off_preserves_disconnected_output_camera() {
         saved_at: 0,
         entries: Vec::new(),
         outputs,
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -2699,6 +2717,7 @@ fn restore_windows_false_rule_quit_record_carries_forward_inert() {
             entry(3, "beta", Origin::Quit),
         ],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -2752,6 +2771,7 @@ fn restore_windows_false_rule_removed_rematerializes_carried_quit() {
         saved_at: 0,
         entries: vec![entry(1, "excluded", Origin::Quit)],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -2808,6 +2828,7 @@ fn restore_windows_false_rule_with_title_excludes_records_by_app_id() {
         saved_at: 0,
         entries: vec![entry(1, "excluded", Origin::Quit)],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -2873,6 +2894,7 @@ fn a_title_only_restore_windows_rule_does_not_govern_what_comes_back() {
         saved_at: 0,
         entries: vec![entry(1, "someapp", Origin::Quit)],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -2996,6 +3018,7 @@ fn restore_windows_false_rule_still_materializes_explicit_entry() {
         saved_at: 0,
         entries: vec![entry(1, "excluded", Origin::Explicit)],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -3035,6 +3058,7 @@ fn restore_windows_true_rule_saves_and_materializes_with_global_off() {
         saved_at: 0,
         entries: vec![entry(1, "untouched", Origin::Quit)],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 
@@ -3114,6 +3138,7 @@ fn restore_windows_false_rule_carried_record_does_not_grow_across_cycles() {
         saved_at: 0,
         entries: vec![entry(1, "excluded", Origin::Quit)],
         outputs: BTreeMap::new(),
+        toplevel_sessions: Default::default(),
     };
     session::write(&path, &envelope, false).unwrap();
 

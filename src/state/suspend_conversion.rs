@@ -16,6 +16,7 @@ use driftwm::canvas::{CanvasLoc, CanvasRect};
 use driftwm::desktop_entry::{AppIdentity, DesktopEntryCache};
 use driftwm::window_ext::WindowExt;
 
+use super::toplevel_sessions::toplevel_key;
 use crate::decorations::DecorationKey;
 use crate::state::{DriftWm, RelaunchCommand, StageWindow, SuspendedId, SuspendedWindow};
 use crate::surface_tree::focus_belongs_to_toplevel;
@@ -414,7 +415,7 @@ impl DriftWm {
     /// size — wins, but only when the live geometry actually shrank; otherwise
     /// live is authoritative (the cached rect can be stale). With no cached
     /// rect, fall back to the stage's restore size.
-    fn markless_suspend_rect(&self, window: &Window, surface: &WlSurface) -> CanvasRect {
+    pub(super) fn markless_suspend_rect(&self, window: &Window, surface: &WlSurface) -> CanvasRect {
         let loc = self.stage.position_of(window).unwrap_or_default();
         let live = window.geometry().size;
 
@@ -512,6 +513,7 @@ impl DriftWm {
             conv.csd,
         ));
         *suspended.relaunch_command.borrow_mut() = RelaunchCommand::get(window);
+        *suspended.toplevel_key.borrow_mut() = toplevel_key(window);
         let new_element = StageWindow::Suspended(suspended);
 
         // The surface-keyed decoration / border / shadow / stable-rect /
